@@ -17,7 +17,7 @@ from pathlib import Path
 from captcha_solver_api import CaptchaClient, CaptchaError
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def required_env(name: str) -> str:
@@ -41,6 +41,7 @@ def main(argv=None) -> None:
         balance = solver.get_balance()
 
     # STEP-03: Print the balance.
+    # Example balance: 12.34 (a number).
     print(balance)
 
 

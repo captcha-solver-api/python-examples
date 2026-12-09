@@ -1,13 +1,13 @@
-"""Solve Tencent CAPTCHA with the official Python SDK.
+"""Solve Tencent CAPTCHA without a customer proxy.
 
 What it does:
-    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+    Submits one TencentTaskProxyless task and prints the SDK solution.
 
 How it works:
     STEP-01 - Read the selected configuration and API key.
-    STEP-02 - Create one task from the target parameters.
+    STEP-02 - Create one TencentTaskProxyless task.
     STEP-03 - Call solve() to create the task and wait for its solution.
-    STEP-04 - Print the result; applying it is target-specific.
+    STEP-04 - Print the SDK solution; applying it is target-specific.
 """
 
 import argparse
@@ -16,10 +16,10 @@ import sys
 from pathlib import Path
 
 from captcha_solver_api import CaptchaClient, CaptchaError
-from captcha_solver_api.tasks import TencentTask, TencentTaskProxyless
+from captcha_solver_api.tasks import TencentTaskProxyless
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def required_env(name: str) -> str:
@@ -31,37 +31,32 @@ def required_env(name: str) -> str:
 
 
 def main(argv=None) -> None:
-    """Run one Tencent CAPTCHA request."""
+    """Run this standalone Tencent CAPTCHA example once."""
     # STEP-01: Read the selected configuration and API key.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     load_dotenv(ROOT / ".env")
     api_key = required_env("CAPTCHA_API_KEY")
-    proxy = {}
-    if args.proxy:
-        proxy = {
-            "proxyType": os.getenv("PROXY_TYPE") or "http",
-            "proxyAddress": required_env("PROXY_ADDRESS"),
-            "proxyPort": int(required_env("PROXY_PORT")),
-            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
-            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
-        }
 
-    # STEP-02: Create one task from the target parameters.
-    task = (TencentTask if args.proxy else TencentTaskProxyless)(
+    # STEP-02: Create one TencentTaskProxyless task.
+    task = TencentTaskProxyless(
         websiteURL=required_env("TENCENT_TARGET_URL"),
         appId=required_env("TENCENT_APP_ID"),
         captchaScript=os.getenv("TENCENT_SCRIPT_URL") or None,
-        **proxy,
     )
 
     # STEP-03: Call solve() to create the task and wait for its solution.
     with CaptchaClient(api_key, timeout=120) as solver:
         solution = solver.solve(task)
 
-    # STEP-04: Print the result; applying it is target-specific.
-    # Solution fields: appid, ret, ticket and randstr; pass all four to the page callback.
+    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # Example SDK solution; illustrative values and abbreviated tokens.
+    # {
+    #   "appid": "123456789",
+    #   "ret": 0,
+    #   "ticket": "t03...",
+    #   "randstr": "@Ab1"
+    # }
     print(solution)
 
 

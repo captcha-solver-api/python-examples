@@ -71,7 +71,7 @@ class ExamplesTest(unittest.TestCase):
     def run_case(self, case, response_error=None, config_root=None):
         """Run main() through the real SDK creation, polling and response parsing."""
         module = load_example(case["file"])
-        if case["file"] == "friendly_captcha.py" and not hasattr(sdk_tasks, "FriendlyCaptchaTask"):
+        if case["file"].startswith("friendly/") and not hasattr(sdk_tasks, "FriendlyCaptchaTask"):
             self.skipTest(
                 "Friendly Captcha requires requirements-friendly.txt; tested in preview CI."
             )
@@ -143,6 +143,14 @@ class ExamplesTest(unittest.TestCase):
         self.assertEqual([endpoint for endpoint, _ in self.requests], expected_endpoints)
         self.assertNotIn("PRIVATE_API_KEY", self.output)
         self.assertTrue(self.output.strip())
+        if case.get("endpoint") == "getBalance":
+            self.assertEqual(ast.literal_eval(self.output.strip()), 12.34)
+        else:
+            expected_solution = solution_for(expected_task)
+            if isinstance(expected_solution, dict):
+                self.assertEqual(ast.literal_eval(self.output.strip()), expected_solution)
+            else:
+                self.assertEqual(self.output.strip(), expected_solution)
         if case.get("task", {}).get("type") == "PazlCaptchaTask":
             self.assertEqual(self.output.strip(), "8")
 
@@ -158,12 +166,12 @@ class ExamplesTest(unittest.TestCase):
         self.assertLessEqual(public_types, covered_types)
 
     def test_imports_and_help_are_offline(self):
-        for path in sorted((ROOT / "examples").glob("*.py")):
+        for path in sorted((ROOT / "examples").rglob("*.py")):
             with (
                 self.subTest(file=path.name),
                 mock.patch("captcha_solver_api.CaptchaClient") as client,
             ):
-                module = load_example(path.name)
+                module = load_example(path.relative_to(ROOT / "examples").as_posix())
                 client.assert_not_called()
                 with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as result:
                     module.main(["--help"])
@@ -171,7 +179,10 @@ class ExamplesTest(unittest.TestCase):
                 client.assert_not_called()
 
     def test_every_example_has_a_contract_and_readme_link(self):
-        files = {path.name for path in (ROOT / "examples").glob("*.py")}
+        files = {
+            path.relative_to(ROOT / "examples").as_posix()
+            for path in (ROOT / "examples").rglob("*.py")
+        }
         self.assertEqual(files, {case["file"] for case in CASES})
         self.assertEqual(len({case["name"] for case in CASES}), len(CASES))
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -186,7 +197,9 @@ class ExamplesTest(unittest.TestCase):
                 actions = re.findall(r"^    # STEP-(\d+): (.+)$", source, re.MULTILINE)
                 self.assertEqual(maps, actions)
                 self.assertGreaterEqual(len(maps), 3)
-                for name in re.findall(r'(?:required_env|os.getenv)\("([A-Z_0-9]+)"', source):
+                for name in re.findall(
+                    r'(?:required_env|os.getenv|optional_bool)\("([A-Z_0-9]+)"', source
+                ):
                     self.assertIn(name + "=", env_template)
 
     def test_missing_api_key_and_target_stop_before_transport(self):
@@ -221,15 +234,25 @@ class ExamplesTest(unittest.TestCase):
 
     def test_custom_kaleidoscope_image_requires_matching_steps(self):
         case = next(case for case in CASES if case["name"] == "yandex_kaleidoscope")
-        with self.assertRaisesRegex(ValueError, "--steps"):
-            self.run_case({**case, "args": ["--image", "custom.jpg"]})
+        with self.assertRaisesRegex(ValueError, "KALEIDOSCOPE_STEPS"):
+            self.run_case(
+                {
+                    **case,
+                    "env": {**case["env"], "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_IMAGE": "custom.jpg"},
+                }
+            )
         self.assertEqual(self.requests, [])
 
     def test_invalid_kaleidoscope_sequences_do_not_submit(self):
         case = next(case for case in CASES if case["name"] == "yandex_kaleidoscope")
         for value in ("[]", "[true]", "[-1]", "{}", "[1.5]", "not-json"):
             with self.subTest(value=value), self.assertRaises(ValueError):
-                self.run_case({**case, "args": ["--steps", value]})
+                self.run_case(
+                    {
+                        **case,
+                        "env": {**case["env"], "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS": value},
+                    }
+                )
             self.assertEqual(self.requests, [])
 
     def test_api_error_does_not_create_a_replacement_task(self):
@@ -249,7 +272,72 @@ class ExamplesTest(unittest.TestCase):
             )
             self.run_case({**original, "env": env}, config_root=config_root)
 
-    def test_bundled_yandex_assets_keep_their_source_hashes(self):
+    def test_boolean_settings_are_typed_before_submission(self):
+        original = next(case for case in CASES if case["name"] == "recaptcha_v2")
+        for value in ("invalid", "1", "null"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.run_case(
+                    {
+                        **original,
+                        "env": {**original["env"], "RECAPTCHA_V2_IS_INVISIBLE": value},
+                    }
+                )
+            self.assertEqual(self.requests, [])
+        self.run_case(
+            {
+                **original,
+                "env": {**original["env"], "RECAPTCHA_V2_IS_INVISIBLE": ""},
+            }
+        )
+
+    def test_score_settings_are_validated_before_submission(self):
+        original = next(case for case in CASES if case["name"] == "recaptcha_v3")
+        for value in ("invalid", "0.5", "nan"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.run_case(
+                    {
+                        **original,
+                        "env": {**original["env"], "RECAPTCHA_V3_MIN_SCORE": value},
+                    }
+                )
+            self.assertEqual(self.requests, [])
+
+    def test_image_example_works_from_another_directory(self):
+        case = next(case for case in CASES if case["name"] == "image_to_text_math")
+        previous_directory = Path.cwd()
+        with tempfile.TemporaryDirectory(prefix="examples foreign cwd ") as temp:
+            try:
+                os.chdir(temp)
+                self.run_case(case)
+            finally:
+                os.chdir(previous_directory)
+
+    def test_examples_are_listed_in_running_guide(self):
+        guide = (ROOT / "RUNNING.md").read_text(encoding="utf-8")
+        for case in CASES:
+            self.assertIn("python examples/" + case["file"], guide)
+
+    def test_result_comments_match_sdk_solution_shapes(self):
+        for case in CASES:
+            if "task" not in case:
+                continue
+            with self.subTest(file=case["file"]):
+                source = (ROOT / "examples" / case["file"]).read_text(encoding="utf-8")
+                marker = source.index("    # Example SDK solution;")
+                lines = []
+                for line in source[marker:].splitlines()[1:]:
+                    if not line.startswith("    # "):
+                        break
+                    lines.append(line[len("    # ") :])
+                sample = json.loads("\n".join(lines))
+                expected = solution_for(case["task"])
+                self.assertIs(type(sample), type(expected))
+                if isinstance(expected, dict):
+                    for key, value in expected.items():
+                        self.assertIn(key, sample)
+                        self.assertIs(type(sample[key]), type(value))
+
+    def test_reference_assets_keep_their_source_hashes(self):
         manifest = ROOT / "tests" / "fixtures" / "assets.sha256"
         for line in manifest.read_text(encoding="utf-8").splitlines():
             digest, filename = line.split()

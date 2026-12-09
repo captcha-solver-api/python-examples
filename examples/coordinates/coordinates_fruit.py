@@ -1,13 +1,15 @@
-"""Solve click coordinates with local image data.
+"""Solve a fruit-click CAPTCHA from local image data.
 
 What it does:
-    Sends one image task through the SDK; no proxy or target URL is required.
+    Submits one CoordinatesTask task and prints the SDK solution.
 
 How it works:
     STEP-01 - Read the selected configuration and API key.
     STEP-02 - Read and encode the selected local images.
-    STEP-03 - Create one task and wait for its solution.
-    STEP-04 - Print the result; applying it is target-specific.
+    STEP-03 - Create one CoordinatesTask task and wait for its solution.
+    STEP-04 - Print the SDK solution; applying it is target-specific.
+
+Coordinates are pixels from the image's top-left corner, in the returned order.
 """
 
 import argparse
@@ -20,7 +22,7 @@ from captcha_solver_api import CaptchaClient, CaptchaError
 from captcha_solver_api.tasks import CoordinatesTask
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def required_env(name: str) -> str:
@@ -31,43 +33,41 @@ def required_env(name: str) -> str:
     return value
 
 
-ASSETS = ROOT / "assets"
-
-
 def main(argv=None) -> None:
-    """Run one click coordinates request."""
+    """Run this standalone a fruit-click CAPTCHA example once."""
     # STEP-01: Read the selected configuration and API key.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--mode", choices=("fruit", "traffic-lights"), default="fruit")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     load_dotenv(ROOT / ".env")
     api_key = required_env("CAPTCHA_API_KEY")
 
     # STEP-02: Read and encode the selected local images.
-    filename = "fruit-click.png" if args.mode == "fruit" else "traffic-lights.png"
-    body = b64encode((ASSETS / filename).read_bytes()).decode("ascii")
-    instructions = None
-    if args.mode == "traffic-lights":
-        instructions = b64encode((ASSETS / "traffic-lights-instructions.png").read_bytes()).decode(
-            "ascii"
-        )
+    body_path = Path(os.getenv("COORDINATES_FRUIT_IMAGE") or "assets/captchas/fruit-click.png")
+    if not body_path.is_absolute():
+        body_path = ROOT / body_path
+    body = b64encode(body_path.read_bytes()).decode("ascii")
 
-    # STEP-03: Create one task and wait for its solution.
+    # STEP-03: Create one CoordinatesTask task and wait for its solution.
     task = CoordinatesTask(
         body=body,
-        comment="Click on the green apple"
-        if args.mode == "fruit"
-        else "Click on all traffic lights",
+        comment=os.getenv("COORDINATES_FRUIT_COMMENT") or "Click on the green apple",
         minClicks=1,
-        maxClicks=1 if args.mode == "fruit" else 2,
-        imgInstructions=instructions,
+        maxClicks=1,
     )
     with CaptchaClient(api_key, timeout=300) as solver:
         solution = solver.solve(task)
 
-    # STEP-04: Print the result; applying it is target-specific.
-    # Points are pixels from the image's top-left corner, in the returned order.
-    print(solution["coordinates"])
+    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # Example SDK solution; illustrative values.
+    # {
+    #   "coordinates": [
+    #     {
+    #       "x": 140,
+    #       "y": 110
+    #     }
+    #   ]
+    # }
+    print(solution)
 
 
 if __name__ == "__main__":

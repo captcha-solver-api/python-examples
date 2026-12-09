@@ -1,13 +1,13 @@
-"""Solve reCAPTCHA v2 with the official Python SDK.
+"""Solve reCAPTCHA v2 without a customer proxy.
 
 What it does:
-    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+    Submits one RecaptchaV2TaskProxyless task and prints the SDK solution.
 
 How it works:
     STEP-01 - Read the selected configuration and API key.
-    STEP-02 - Create one task from the target parameters.
+    STEP-02 - Create one RecaptchaV2TaskProxyless task.
     STEP-03 - Call solve() to create the task and wait for its solution.
-    STEP-04 - Print the result; applying it is target-specific.
+    STEP-04 - Print the SDK solution; applying it is target-specific.
 """
 
 import argparse
@@ -16,10 +16,10 @@ import sys
 from pathlib import Path
 
 from captcha_solver_api import CaptchaClient, CaptchaError
-from captcha_solver_api.tasks import RecaptchaV2Task, RecaptchaV2TaskProxyless
+from captcha_solver_api.tasks import RecaptchaV2TaskProxyless
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def required_env(name: str) -> str:
@@ -30,43 +30,43 @@ def required_env(name: str) -> str:
     return value
 
 
+def optional_bool(name: str) -> bool:
+    """Read a true/false option from the selected configuration."""
+    value = (os.getenv(name) or "false").strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"{name} must be true or false.")
+    return value == "true"
+
+
 def main(argv=None) -> None:
-    """Run one reCAPTCHA v2 request."""
+    """Run this standalone reCAPTCHA v2 example once."""
     # STEP-01: Read the selected configuration and API key.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
-    parser.add_argument("--invisible", action="store_true", help="Use an invisible widget.")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     load_dotenv(ROOT / ".env")
     api_key = required_env("CAPTCHA_API_KEY")
-    proxy = {}
-    if args.proxy:
-        proxy = {
-            "proxyType": os.getenv("PROXY_TYPE") or "http",
-            "proxyAddress": required_env("PROXY_ADDRESS"),
-            "proxyPort": int(required_env("PROXY_PORT")),
-            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
-            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
-        }
 
-    # STEP-02: Create one task from the target parameters.
-    task = (RecaptchaV2Task if args.proxy else RecaptchaV2TaskProxyless)(
+    # STEP-02: Create one RecaptchaV2TaskProxyless task.
+    task = RecaptchaV2TaskProxyless(
         websiteURL=required_env("RECAPTCHA_V2_TARGET_URL"),
         websiteKey=required_env("RECAPTCHA_V2_SITE_KEY"),
-        isInvisible=args.invisible,
+        isInvisible=optional_bool("RECAPTCHA_V2_IS_INVISIBLE"),
         recaptchaDataSValue=os.getenv("RECAPTCHA_V2_DATA_S") or None,
         apiDomain=os.getenv("RECAPTCHA_V2_API_DOMAIN") or None,
         userAgent=os.getenv("RECAPTCHA_V2_USER_AGENT") or None,
         cookies=os.getenv("RECAPTCHA_V2_COOKIES") or None,
-        **proxy,
     )
 
     # STEP-03: Call solve() to create the task and wait for its solution.
     with CaptchaClient(api_key, timeout=120) as solver:
         solution = solver.solve(task)
 
-    # STEP-04: Print the result; applying it is target-specific.
-    print(solution["gRecaptchaResponse"])
+    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # Example SDK solution; illustrative values and abbreviated tokens.
+    # {
+    #   "gRecaptchaResponse": "03AGdBq..."
+    # }
+    print(solution)
 
 
 if __name__ == "__main__":

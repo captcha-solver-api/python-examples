@@ -1,13 +1,13 @@
-"""Solve GeeTest v4 with the official Python SDK.
+"""Solve GeeTest v4 without a customer proxy.
 
 What it does:
-    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+    Submits one GeeTestTaskProxyless task and prints the SDK solution.
 
 How it works:
     STEP-01 - Read the selected configuration and API key.
-    STEP-02 - Create one task from the target parameters.
+    STEP-02 - Create one GeeTestTaskProxyless task.
     STEP-03 - Call solve() to create the task and wait for its solution.
-    STEP-04 - Print the result; applying it is target-specific.
+    STEP-04 - Print the SDK solution; applying it is target-specific.
 """
 
 import argparse
@@ -16,10 +16,10 @@ import sys
 from pathlib import Path
 
 from captcha_solver_api import CaptchaClient, CaptchaError
-from captcha_solver_api.tasks import GeeTestTask, GeeTestTaskProxyless
+from captcha_solver_api.tasks import GeeTestTaskProxyless
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def required_env(name: str) -> str:
@@ -31,40 +31,36 @@ def required_env(name: str) -> str:
 
 
 def main(argv=None) -> None:
-    """Run one GeeTest v4 request."""
+    """Run this standalone GeeTest v4 example once."""
     # STEP-01: Read the selected configuration and API key.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     load_dotenv(ROOT / ".env")
     api_key = required_env("CAPTCHA_API_KEY")
-    proxy = {}
-    if args.proxy:
-        proxy = {
-            "proxyType": os.getenv("PROXY_TYPE") or "http",
-            "proxyAddress": required_env("PROXY_ADDRESS"),
-            "proxyPort": int(required_env("PROXY_PORT")),
-            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
-            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
-        }
 
-    # STEP-02: Create one task from the target parameters.
-    task = (GeeTestTask if args.proxy else GeeTestTaskProxyless)(
+    # STEP-02: Create one GeeTestTaskProxyless task.
+    task = GeeTestTaskProxyless(
         websiteURL=required_env("GEETEST_V4_TARGET_URL"),
         version=4,
         initParameters={"captcha_id": required_env("GEETEST_V4_CAPTCHA_ID")},
         geetestApiServerSubdomain=os.getenv("GEETEST_V4_API_SUBDOMAIN") or None,
         userAgent=os.getenv("GEETEST_V4_USER_AGENT") or None,
         risk_type=os.getenv("GEETEST_V4_RISK_TYPE") or None,
-        **proxy,
     )
 
     # STEP-03: Call solve() to create the task and wait for its solution.
     with CaptchaClient(api_key, timeout=300) as solver:
         solution = solver.solve(task)
 
-    # STEP-04: Print the result; applying it is target-specific.
-    # Solution fields: captcha_id, lot_number, pass_token, gen_time and captcha_output.
+    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # Example SDK solution; illustrative values and abbreviated tokens.
+    # {
+    #   "captcha_id": "...",
+    #   "lot_number": "...",
+    #   "pass_token": "...",
+    #   "gen_time": "1700000000",
+    #   "captcha_output": "..."
+    # }
     print(solution)
 
 

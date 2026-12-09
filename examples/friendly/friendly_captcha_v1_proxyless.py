@@ -1,0 +1,74 @@
+"""Solve Friendly Captcha v1 without a customer proxy.
+
+What it does:
+    Submits one FriendlyCaptchaTaskProxyless task and prints the SDK solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one FriendlyCaptchaTaskProxyless task.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the SDK solution; applying it is target-specific.
+
+Block the widget script before loading the target page when applying the token.
+See https://captcha-solver.com/en/docs/token-usage#friendly-captcha.
+"""
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from captcha_solver_api import CaptchaClient, CaptchaError
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
+
+
+def main(argv=None) -> None:
+    """Run this standalone Friendly Captcha v1 example once."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.parse_args(argv)
+    try:
+        from captcha_solver_api.tasks import FriendlyCaptchaTaskProxyless
+    except ImportError as error:
+        raise ValueError(
+            "Install the Friendly SDK preview: pip install --force-reinstall -r requirements-friendly.txt"
+        ) from error
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+
+    # STEP-02: Create one FriendlyCaptchaTaskProxyless task.
+    task = FriendlyCaptchaTaskProxyless(
+        websiteURL=required_env("FRIENDLY_CAPTCHA_V1_TARGET_URL"),
+        websiteKey=required_env("FRIENDLY_CAPTCHA_V1_SITE_KEY"),
+        version="v1",
+        moduleScript=os.getenv("FRIENDLY_CAPTCHA_V1_MODULE_SCRIPT") or None,
+        nomoduleScript=os.getenv("FRIENDLY_CAPTCHA_V1_NOMODULE_SCRIPT") or None,
+    )
+
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=300) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # Example SDK solution; illustrative values and abbreviated tokens.
+    # {
+    #   "token": "1d4d2fdafdd6...ABi6SwA.AgBC"
+    # }
+    print(solution)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))
