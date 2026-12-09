@@ -1,68 +1,72 @@
-"""
-Example: Solve a Yandex SmartCaptcha challenge (token-based).
+"""Solve Yandex SmartCaptcha with the official Python SDK.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Replace websiteURL and websiteKey with values from your target page.
-    This example uses the token-based method. For image-based solving, see yandex_smartcaptcha_image.py.
+What it does:
+    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one task from the target parameters.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
 import os
 import sys
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
+from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api.tasks import YandexSmartCaptchaTask, YandexSmartCaptchaTaskProxyless
+from dotenv import load_dotenv
 
-if load_dotenv is not None:
-    load_dotenv()
+ROOT = Path(__file__).resolve().parents[1]
 
-from captcha_solver_api import CaptchaClient
-from captcha_solver_api.tasks import YandexSmartCaptchaTaskProxyless, YandexSmartCaptchaTask
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-solver = CaptchaClient(api_key)
 
-# --- Proxyless example ---
-# Solves Yandex SmartCaptcha without a proxy.
-# The service's own proxies are used to solve the captcha.
-# websiteKey is the sitekey value from the page code or captcha iframe.
-try:
-    result = solver.solve(YandexSmartCaptchaTaskProxyless(
-        websiteURL='https://example.com/login',                      # Full URL of the page using SmartCaptcha
-        websiteKey='YOUR_WEBSITE_KEY',                                # sitekey from that page
-        # Optional fields:
-        # userAgent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) ...',  # Browser User-Agent
-        # cookies='session=abc123; token=xyz789',                     # Session cookies if needed
-    ))
-    # Solution contains {"token": "dV9xNjYyNTU3NjkxO4k9OTQuNVMuMjkuMjM9..."}
-    # Use solution.token in the smart-token field or pass to your site's backend.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+def main(argv=None) -> None:
+    """Run one Yandex SmartCaptcha request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+    proxy = {}
+    if args.proxy:
+        proxy = {
+            "proxyType": os.getenv("PROXY_TYPE") or "http",
+            "proxyAddress": required_env("PROXY_ADDRESS"),
+            "proxyPort": int(required_env("PROXY_PORT")),
+            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
+            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
+        }
 
-# --- With proxy example ---
-# Solves Yandex SmartCaptcha through your own proxy.
-# Note: this is the only captcha type where an https proxy is accepted.
-try:
-    result = solver.solve(YandexSmartCaptchaTask(
-        websiteURL='https://example.com/login',                      # Full URL of the page using SmartCaptcha
-        websiteKey='YOUR_WEBSITE_KEY',                                # sitekey from that page
-        # --- Proxy parameters (replace with your own -- these are placeholders) ---
-        proxyType='http',           # http, https, socks4, or socks5 (https is accepted only for this type)
-        proxyAddress='1.2.3.4',     # Proxy IP address
-        proxyPort=8080,             # Proxy port
-        proxyLogin='user',          # Login for proxy authorization (optional)
-        proxyPassword='password',   # Password for proxy authorization (optional)
-        # Optional fields:
-        # userAgent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) ...',  # Browser User-Agent
-        # cookies='session=abc123; token=xyz789',                     # Session cookies if needed
-    ))
-    # Solution contains the same token.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-02: Create one task from the target parameters.
+    task = (YandexSmartCaptchaTask if args.proxy else YandexSmartCaptchaTaskProxyless)(
+        websiteURL=required_env("YANDEX_SMARTCAPTCHA_TARGET_URL"),
+        websiteKey=required_env("YANDEX_SMARTCAPTCHA_SITE_KEY"),
+        userAgent=os.getenv("YANDEX_SMARTCAPTCHA_USER_AGENT") or None,
+        cookies=os.getenv("YANDEX_SMARTCAPTCHA_COOKIES") or None,
+        **proxy,
+    )
+
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=120) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    print(solution["token"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

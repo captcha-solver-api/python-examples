@@ -1,56 +1,65 @@
-"""
-Example: Solve a reCAPTCHA v3 challenge.
+"""Solve reCAPTCHA v3 with the official Python SDK.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Replace websiteURL, websiteKey, and minScore with values from your target
-    page, and pass pageAction if the site uses it -- this increases the
-    chance of the token being accepted.
+What it does:
+    Submits one task and prints its solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one task from the target parameters.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
 import os
 import sys
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
-
-if load_dotenv is not None:
-    load_dotenv()
-
-from captcha_solver_api import CaptchaClient
+from captcha_solver_api import CaptchaClient, CaptchaError
 from captcha_solver_api.tasks import RecaptchaV3TaskProxyless
+from dotenv import load_dotenv
 
-# in this example we store the API key inside environment variables that can be set like:
-# export CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Linux or macOS
-# set CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Windows
-# you can just set the API key directly to its value like:
-# api_key="1abc234de56fab7c89012d34e56fa7b8"
+ROOT = Path(__file__).resolve().parents[1]
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
 
-# Create a solver instance with your API key.
-# reCAPTCHA v3 tasks may take longer to solve. Increase timeout if needed.
-solver = CaptchaClient(api_key, timeout=180)
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-# reCAPTCHA v3 returns a score instead of a pass/fail challenge.
-# The higher the minScore you request, the harder and longer the task takes.
-# minScore values: 0.3 (fastest), 0.7 (balanced), 0.9 (highest, slowest).
-try:
-    result = solver.solve(RecaptchaV3TaskProxyless(
-        websiteURL='https://example.com/login',      # Full URL of the page with the v3 widget
-        websiteKey='YOUR_WEBSITE_KEY',                # Site key of the v3 widget on that page
-        minScore=0.3,                               # Minimum acceptable score (0.3, 0.7, or 0.9)
-        # Optional fields (pass if the site uses them, increases token acceptance)
-        pageAction='homepage',                       # Action set by that page in grecaptcha.execute()
-        # isEnterprise=True,                        # Set True for reCAPTCHA v3 Enterprise
-        # apiDomain='www.recaptcha.net',            # Set if site loads from recaptcha.net
-    ))
-    # Solution contains {"gRecaptchaResponse": "03AGdBq..."}
-    # Pass this token to the g-recaptcha-response field or grecaptcha callback.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+
+def main(argv=None) -> None:
+    """Run one reCAPTCHA v3 request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--enterprise", action="store_true", help="Use reCAPTCHA Enterprise.")
+    parser.add_argument("--min-score", type=float, choices=(0.3, 0.7, 0.9), default=0.3)
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+
+    # STEP-02: Create one task from the target parameters.
+    task = RecaptchaV3TaskProxyless(
+        websiteURL=required_env("RECAPTCHA_V3_TARGET_URL"),
+        websiteKey=required_env("RECAPTCHA_V3_SITE_KEY"),
+        minScore=args.min_score,
+        pageAction=os.getenv("RECAPTCHA_V3_PAGE_ACTION") or None,
+        isEnterprise=args.enterprise,
+        apiDomain=os.getenv("RECAPTCHA_V3_API_DOMAIN") or None,
+    )
+
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=180) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    print(solution["gRecaptchaResponse"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

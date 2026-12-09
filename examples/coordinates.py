@@ -1,82 +1,77 @@
-"""
-Example: Solve a click-based image captcha using CoordinatesTask.
+"""Solve click coordinates with local image data.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Ready to run as-is: sample captcha images are bundled in assets/.
-    Use comment to tell the worker what to click on the image.
-    No proxy is required. The image is submitted directly to the service.
+What it does:
+    Sends one image task through the SDK; no proxy or target URL is required.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Read and encode the selected local images.
+    STEP-03 - Create one task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
 import os
 import sys
 from base64 import b64encode
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
-
-if load_dotenv is not None:
-    load_dotenv()
-assets_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'assets')
-
-from captcha_solver_api import CaptchaClient
+from captcha_solver_api import CaptchaClient, CaptchaError
 from captcha_solver_api.tasks import CoordinatesTask
+from dotenv import load_dotenv
 
-# in this example we store the API key inside environment variables that can be set like:
-# export CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Linux or macOS
-# set CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Windows
-# you can just set the API key directly to its value like:
-# api_key="1abc234de56fab7c89012d34e56fa7b8"
+ROOT = Path(__file__).resolve().parents[1]
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
 
-# Create a solver instance with your API key.
-solver = CaptchaClient(api_key)
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-# --- Basic example ---
-# Solves a simple click-based captcha (assets/fruit-click.png) with
-# a hint for the worker. The worker will click on the specified points on the image.
-try:
-    # Read and encode the captcha image to base64.
-    # The body must be a pure base64 string without the data:image/...;base64, prefix.
-    with open(os.path.join(assets_dir, 'fruit-click.png'), 'rb') as f:
-        body = b64encode(f.read()).decode('utf-8')
 
-    result = solver.solve(CoordinatesTask(
-        body=body,                                # Base64-encoded captcha image (required)
-        comment='click on the green apple',       # Text hint for the worker
-    ))
-    # Solution contains {"coordinates": [{"x": 140, "y": 110}]}
-    # Click on each coordinate in order. Coordinates are pixel positions.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+ASSETS = ROOT / "assets"
 
-# --- Advanced example ---
-# Solves a captcha (assets/traffic-lights.png) with instruction image
-# and click count limits.
-try:
-    with open(os.path.join(assets_dir, 'traffic-lights.png'), 'rb') as f:
-        body = b64encode(f.read()).decode('utf-8')
 
-    # Read and encode an optional instruction image.
-    # This image helps the worker understand what to click.
-    with open(os.path.join(assets_dir, 'traffic-lights-instructions.png'), 'rb') as f:
-        img_instructions = b64encode(f.read()).decode('utf-8')
+def main(argv=None) -> None:
+    """Run one click coordinates request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--mode", choices=("fruit", "traffic-lights"), default="fruit")
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
 
-    result = solver.solve(CoordinatesTask(
-        body=body,                                # Base64-encoded captcha image
-        comment='click on all traffic lights',    # Text hint for the worker
-        imgInstructions=img_instructions,         # Optional instruction image
-        minClicks=1,                              # Minimum number of clicks (default 1)
-        maxClicks=3,                              # Maximum number of clicks allowed
-    ))
-    # Solution contains coordinates for all requested clicks, e.g.
-    # {"coordinates": [{"x": 110, "y": 150}, {"x": 430, "y": 130}]}
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-02: Read and encode the selected local images.
+    filename = "fruit-click.png" if args.mode == "fruit" else "traffic-lights.png"
+    body = b64encode((ASSETS / filename).read_bytes()).decode("ascii")
+    instructions = None
+    if args.mode == "traffic-lights":
+        instructions = b64encode((ASSETS / "traffic-lights-instructions.png").read_bytes()).decode(
+            "ascii"
+        )
+
+    # STEP-03: Create one task and wait for its solution.
+    task = CoordinatesTask(
+        body=body,
+        comment="Click on the green apple"
+        if args.mode == "fruit"
+        else "Click on all traffic lights",
+        minClicks=1,
+        maxClicks=1 if args.mode == "fruit" else 2,
+        imgInstructions=instructions,
+    )
+    with CaptchaClient(api_key, timeout=300) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    # Points are pixels from the image's top-left corner, in the returned order.
+    print(solution["coordinates"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

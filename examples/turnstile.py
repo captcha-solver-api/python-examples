@@ -1,77 +1,74 @@
-"""
-Example: Solve a Cloudflare Turnstile challenge.
+"""Solve Cloudflare Turnstile with the official Python SDK.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Replace websiteURL and websiteKey with values from your target page.
-    For Cloudflare Challenge pages, also extract and pass action, data, and pagedata.
+What it does:
+    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one task from the target parameters.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
 import os
 import sys
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
+from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api.tasks import TurnstileTask, TurnstileTaskProxyless
+from dotenv import load_dotenv
 
-if load_dotenv is not None:
-    load_dotenv()
+ROOT = Path(__file__).resolve().parents[1]
 
-from captcha_solver_api import CaptchaClient
-from captcha_solver_api.tasks import TurnstileTaskProxyless, TurnstileTask
 
-# in this example we store the API key inside environment variables that can be set like:
-# export CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Linux or macOS
-# set CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Windows
-# you can just set the API key directly to its value like:
-# api_key="1abc234de56fab7c89012d34e56fa7b8"
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
 
-# Create a solver instance with your API key.
-solver = CaptchaClient(api_key)
+def main(argv=None) -> None:
+    """Run one Cloudflare Turnstile request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+    proxy = {}
+    if args.proxy:
+        proxy = {
+            "proxyType": os.getenv("PROXY_TYPE") or "http",
+            "proxyAddress": required_env("PROXY_ADDRESS"),
+            "proxyPort": int(required_env("PROXY_PORT")),
+            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
+            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
+        }
 
-# --- Proxyless example ---
-# Solves Cloudflare Turnstile without a proxy.
-# The token is tied to the User-Agent. If you pass userAgent, use the same
-# User-Agent in your browser or bot when submitting the token.
-try:
-    result = solver.solve(TurnstileTaskProxyless(
-        websiteURL='https://example.com/login',    # Full URL of the page with a Turnstile widget
-        websiteKey='YOUR_WEBSITE_KEY',               # data-sitekey attribute value
-        # Optional fields (pass only if the target site sets them)
-        # action='login',                           # Value of data-action attribute
-        # data='custom-cdata-value',                # Value of data-cdata attribute
-        # pagedata='chl-page-data-value',           # Value of chlPageData parameter
-        # userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ...',  # Must match the browser submitting the token
-    ))
-    # Solution contains {"token": "0.zxcv..."}
-    # Pass this token to the widget callback or cf-turnstile-response field.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-02: Create one task from the target parameters.
+    task = (TurnstileTask if args.proxy else TurnstileTaskProxyless)(
+        websiteURL=required_env("TURNSTILE_TARGET_URL"),
+        websiteKey=required_env("TURNSTILE_SITE_KEY"),
+        action=os.getenv("TURNSTILE_ACTION") or None,
+        data=os.getenv("TURNSTILE_DATA") or None,
+        pagedata=os.getenv("TURNSTILE_PAGEDATA") or None,
+        userAgent=os.getenv("TURNSTILE_USER_AGENT") or None,
+        **proxy,
+    )
 
-# --- With proxy example ---
-# Solves Cloudflare Turnstile through your own proxy.
-try:
-    result = solver.solve(TurnstileTask(
-        websiteURL='https://example.com/login',    # Full URL of the page with Turnstile
-        websiteKey='YOUR_WEBSITE_KEY',               # data-sitekey attribute value
-        # --- Proxy parameters (replace with your own -- these are placeholders) ---
-        proxyType='http',           # http, socks4, or socks5
-        proxyAddress='1.2.3.4',     # Proxy IP address
-        proxyPort=8080,             # Proxy port
-        proxyLogin='user',          # Login for proxy authorization (optional)
-        proxyPassword='password',   # Password for proxy authorization (optional)
-        # --- Optional fields ---
-        # action='login',
-        # data='custom-cdata-value',
-        # pagedata='chl-page-data-value',
-        # userAgent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ...',
-    ))
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=120) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    print(solution["token"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

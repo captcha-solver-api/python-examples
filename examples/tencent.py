@@ -1,65 +1,72 @@
-"""
-Example: Solve a Tencent captcha challenge.
+"""Solve Tencent CAPTCHA with the official Python SDK.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Replace websiteURL and appId with values from your target page.
-    Pass captchaScript if the site uses a non-default script URL.
+What it does:
+    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one task from the target parameters.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
 import os
 import sys
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
+from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api.tasks import TencentTask, TencentTaskProxyless
+from dotenv import load_dotenv
 
-if load_dotenv is not None:
-    load_dotenv()
+ROOT = Path(__file__).resolve().parents[1]
 
-from captcha_solver_api import CaptchaClient
-from captcha_solver_api.tasks import TencentTaskProxyless, TencentTask
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-solver = CaptchaClient(api_key)
 
-# --- Proxyless example ---
-# Solves Tencent captcha without a proxy.
-# The service's own proxies are used to solve the captcha.
-# appId is found in the page source code. captchaScript is optional if the site uses the default.
-try:
-    result = solver.solve(TencentTaskProxyless(
-        websiteURL='https://example.com/register',  # Full URL of the page using Tencent captcha
-        appId='YOUR_APP_ID',                        # appId from page source code (required)
-        # Optional fields:
-        captchaScript='https://captchacdn.tencentcloudcs.com/TCaptcha-global.js',  # Custom script URL if non-default
-    ))
-    # Solution contains {"appid": "...", "ret": 0, "ticket": "...", "randstr": "..."}
-    # Pass all four values together into the page's captcha callback as-is.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+def main(argv=None) -> None:
+    """Run one Tencent CAPTCHA request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+    proxy = {}
+    if args.proxy:
+        proxy = {
+            "proxyType": os.getenv("PROXY_TYPE") or "http",
+            "proxyAddress": required_env("PROXY_ADDRESS"),
+            "proxyPort": int(required_env("PROXY_PORT")),
+            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
+            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
+        }
 
-# --- With proxy example ---
-# Solves Tencent captcha through your own proxy.
-# Use when the target site is geo-restricted or you need a consistent session.
-try:
-    result = solver.solve(TencentTask(
-        websiteURL='https://example.com/register',  # Full URL of the page with captcha
-        appId='YOUR_APP_ID',                        # appId from page source code (required)
-        # --- Proxy parameters (replace with your own -- these are placeholders) ---
-        proxyType='http',           # http, socks4, or socks5
-        proxyAddress='1.2.3.4',     # Proxy IP address
-        proxyPort=8080,             # Proxy port
-        proxyLogin='user',          # Login for proxy authorization (optional)
-        proxyPassword='password',   # Password for proxy authorization (optional)
-        captchaScript='https://captchacdn.tencentcloudcs.com/TCaptcha-global.js',
-    ))
-    # Solution contains the same appid, ret, ticket, and randstr values.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-02: Create one task from the target parameters.
+    task = (TencentTask if args.proxy else TencentTaskProxyless)(
+        websiteURL=required_env("TENCENT_TARGET_URL"),
+        appId=required_env("TENCENT_APP_ID"),
+        captchaScript=os.getenv("TENCENT_SCRIPT_URL") or None,
+        **proxy,
+    )
+
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=120) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    # Solution fields: appid, ret, ticket and randstr; pass all four to the page callback.
+    print(solution)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

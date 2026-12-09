@@ -1,56 +1,74 @@
+"""Solve Yandex SmartCaptcha image mode with local image data.
+
+What it does:
+    Sends one image task through the SDK; no proxy or target URL is required.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Read and encode the selected local images.
+    STEP-03 - Create one task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
+
+Keep the challenge and instruction images from the same puzzle together.
+Uses API type SmartCaptchaTask and returns ordered pixel coordinates.
 """
-Example: Solve a Yandex SmartCaptcha image challenge.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Sample captcha images are bundled in assets/.
-    Use imgType="smart_captcha" to select objects by instruction.
-
-The API documentation requires imgInstructions for smart_captcha. The bundled
-screenshot contains both the captcha and its visual instruction, so this example
-uses it for both fields. For a target page with a separate instruction image,
-encode that image and pass it as imgInstructions instead.
-"""
-
+import argparse
 import os
 import sys
 from base64 import b64encode
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
+from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api.tasks import YandexSmartCaptchaImageTask
+from dotenv import load_dotenv
 
-if load_dotenv is not None:
-    load_dotenv()
-assets_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'assets')
+ROOT = Path(__file__).resolve().parents[1]
 
-from captcha_solver_api import CaptchaClient
-from captcha_solver_api.tasks import CoordinatesTask
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-solver = CaptchaClient(api_key)
 
-# --- Selecting objects by instruction (smart_captcha) ---
-# The worker selects objects in the order shown by the instruction.
-# This screenshot includes the instruction row below the captcha.
-try:
-    # Read and encode the captcha image to base64.
-    # The body must be a pure base64 string without the data:image/...;base64, prefix.
-    with open(os.path.join(assets_dir, 'yandex-smartcaptcha-sample.jpg'), 'rb') as f:
-        body = b64encode(f.read()).decode('utf-8')
+ASSETS = ROOT / "assets"
 
-    result = solver.solve(CoordinatesTask(
-        body=body,                                                    # Base64-encoded captcha image (required)
-        imgType='smart_captcha',                                      # smart_captcha for object selection
-        comment='select objects in the order of the instruction',     # Text hint for the worker (recommended)
-        imgInstructions=body,                                        # The sample screenshot also contains the instruction
-    ))
-    # Solution contains coordinates for each object, in the instructed order, e.g.
-    # {"coordinates": [{"x": 411, "y": 479}, {"x": 121, "y": 445}, {"x": 268, "y": 537}, {"x": 295, "y": 422}]}
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+
+def main(argv=None) -> None:
+    """Run one Yandex SmartCaptcha image mode request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--image", type=Path, default=ASSETS / "yandex-smartcaptcha-image.jpg")
+    parser.add_argument(
+        "--instructions", type=Path, default=ASSETS / "yandex-smartcaptcha-instructions.png"
+    )
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+
+    # STEP-02: Read and encode the selected local images.
+    image = b64encode(args.image.read_bytes()).decode("ascii")
+    instructions = b64encode(args.instructions.read_bytes()).decode("ascii")
+
+    # STEP-03: Create one task and wait for its solution.
+    task = YandexSmartCaptchaImageTask(
+        image=image,
+        imgInstructions=instructions,
+        comment=os.getenv("YANDEX_SMARTCAPTCHA_IMAGE_COMMENT") or None,
+    )
+    with CaptchaClient(api_key, timeout=300) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    # Points are pixels from the image's top-left corner, in the returned order.
+    print(solution["coordinates"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))

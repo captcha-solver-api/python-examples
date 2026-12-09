@@ -1,81 +1,80 @@
-"""
-Example: Solve a reCAPTCHA v2 Enterprise challenge.
+"""Solve reCAPTCHA v2 Enterprise with the official Python SDK.
 
-Prerequisites:
-    Set the CAPTCHA_API_KEY environment variable.
-    Replace websiteURL and websiteKey with values from your target page.
-    If the site uses enterprisePayload, extract and pass it or the token may be rejected.
+What it does:
+    Submits one task, using a customer proxy only with --proxy, and prints its solution.
+
+How it works:
+    STEP-01 - Read the selected configuration and API key.
+    STEP-02 - Create one task from the target parameters.
+    STEP-03 - Call solve() to create the task and wait for its solution.
+    STEP-04 - Print the result; applying it is target-specific.
 """
 
+import argparse
+import json
 import os
 import sys
+from pathlib import Path
 
-try:
-    from dotenv import load_dotenv
-except ModuleNotFoundError as exc:
-    if exc.name != 'dotenv':
-        raise
-    load_dotenv = None
+from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api.tasks import RecaptchaV2EnterpriseTask, RecaptchaV2EnterpriseTaskProxyless
+from dotenv import load_dotenv
 
-if load_dotenv is not None:
-    load_dotenv()
+ROOT = Path(__file__).resolve().parents[1]
 
-from captcha_solver_api import CaptchaClient
-from captcha_solver_api.tasks import RecaptchaV2EnterpriseTaskProxyless, RecaptchaV2EnterpriseTask
 
-# in this example we store the API key inside environment variables that can be set like:
-# export CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Linux or macOS
-# set CAPTCHA_API_KEY=1abc234de56fab7c89012d34e56fa7b8 on Windows
-# you can just set the API key directly to its value like:
-# api_key="1abc234de56fab7c89012d34e56fa7b8"
+def required_env(name: str) -> str:
+    """Read a required setting without accepting template credentials."""
+    value = os.getenv(name, "").strip()
+    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
+        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
+    return value
 
-api_key = os.getenv('CAPTCHA_API_KEY', 'YOUR_API_KEY')
 
-# Create a solver instance with your API key.
-solver = CaptchaClient(api_key)
+def main(argv=None) -> None:
+    """Run one reCAPTCHA v2 Enterprise request."""
+    # STEP-01: Read the selected configuration and API key.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--proxy", action="store_true", help="Use the configured solver proxy.")
+    parser.add_argument("--invisible", action="store_true", help="Use an invisible widget.")
+    args = parser.parse_args(argv)
+    load_dotenv(ROOT / ".env")
+    api_key = required_env("CAPTCHA_API_KEY")
+    proxy = {}
+    if args.proxy:
+        proxy = {
+            "proxyType": os.getenv("PROXY_TYPE") or "http",
+            "proxyAddress": required_env("PROXY_ADDRESS"),
+            "proxyPort": int(required_env("PROXY_PORT")),
+            "proxyLogin": os.getenv("PROXY_LOGIN") or None,
+            "proxyPassword": os.getenv("PROXY_PASSWORD") or None,
+        }
 
-# --- Proxyless example ---
-# Solves reCAPTCHA v2 Enterprise without a proxy.
-# Enterprise captchas are loaded via the reCAPTCHA Enterprise API.
-# If the site passes extra parameters to grecaptcha.enterprise.render(),
-# you must pass them as enterprisePayload or the token will be rejected.
-try:
-    result = solver.solve(RecaptchaV2EnterpriseTaskProxyless(
-        websiteURL='https://example.com/login',                 # Full URL of the Enterprise-protected page
-        websiteKey='YOUR_WEBSITE_KEY',                          # data-sitekey attribute value
-        isInvisible=False,                          # Set True for invisible reCAPTCHA
-        # Optional fields (pass only if the target site requires them)
-        # enterprisePayload={'s': 'value-from-page'},  # Extra params from grecaptcha.enterprise.render()
-        # apiDomain='recaptcha.net',                    # Set if site loads captcha from recaptcha.net
-        # userAgent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) ...',  # Browser User-Agent
-        # cookies='session=abc123; token=xyz789',       # Session cookies if needed
-    ))
-    # Solution contains {"gRecaptchaResponse": "03AGdBq..."}
-    # Pass this token to the g-recaptcha-response field or widget callback.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-02: Create one task from the target parameters.
+    enterprise_payload = json.loads(os.getenv("RECAPTCHA_V2_ENTERPRISE_PAYLOAD") or "{}")
+    if not isinstance(enterprise_payload, dict):
+        raise ValueError("RECAPTCHA_V2_ENTERPRISE_PAYLOAD must be a JSON object.")
+    task = (RecaptchaV2EnterpriseTask if args.proxy else RecaptchaV2EnterpriseTaskProxyless)(
+        websiteURL=required_env("RECAPTCHA_V2_ENTERPRISE_TARGET_URL"),
+        websiteKey=required_env("RECAPTCHA_V2_ENTERPRISE_SITE_KEY"),
+        enterprisePayload=enterprise_payload,
+        isInvisible=args.invisible,
+        apiDomain=os.getenv("RECAPTCHA_V2_ENTERPRISE_API_DOMAIN") or None,
+        userAgent=os.getenv("RECAPTCHA_V2_ENTERPRISE_USER_AGENT") or None,
+        cookies=os.getenv("RECAPTCHA_V2_ENTERPRISE_COOKIES") or None,
+        **proxy,
+    )
 
-# --- With proxy example ---
-# Solves reCAPTCHA v2 Enterprise through your own proxy.
-# Use when the target site is geo-restricted or you need a consistent session.
-try:
-    result = solver.solve(RecaptchaV2EnterpriseTask(
-        websiteURL='https://example.com/login',                 # Full URL of the Enterprise-protected page
-        websiteKey='YOUR_WEBSITE_KEY',                          # data-sitekey attribute value
-        # --- Proxy parameters (replace with your own -- these are placeholders) ---
-        proxyType='http',           # http, socks4, or socks5
-        proxyAddress='1.2.3.4',     # Proxy IP address
-        proxyPort=8080,             # Proxy port
-        proxyLogin='user',          # Login for proxy authorization (optional)
-        proxyPassword='password',   # Password for proxy authorization (optional)
-        # --- Optional fields ---
-        isInvisible=False,
-        # enterprisePayload={'s': 'value-from-page'},  # Extra params from grecaptcha.enterprise.render()
-        userAgent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) ...',  # Browser User-Agent
-        cookies='foo=bar; baz=1',       # Session cookies if needed
-    ))
-    # Solution contains the same gRecaptchaResponse token.
-    print('result: ' + str(result))
-except Exception as e:
-    sys.exit(e)
+    # STEP-03: Call solve() to create the task and wait for its solution.
+    with CaptchaClient(api_key, timeout=120) as solver:
+        solution = solver.solve(task)
+
+    # STEP-04: Print the result; applying it is target-specific.
+    print(solution["gRecaptchaResponse"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (CaptchaError, OSError, ValueError) as error:
+        sys.exit(str(error))
