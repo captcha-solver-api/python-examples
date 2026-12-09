@@ -34,7 +34,7 @@ def required_env(name: str) -> str:
 
 
 def main(argv=None) -> None:
-    """Run this standalone a traffic-light CAPTCHA example once."""
+    """Run this standalone traffic-light CAPTCHA example once."""
     # STEP-01: Read the selected configuration and API key.
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.parse_args(argv)
@@ -88,4 +88,5 @@ if __name__ == "__main__":
     try:
         main()
     except (CaptchaError, OSError, ValueError) as error:
-        sys.exit(str(error))
+        task_id = getattr(error, "task_id", None)
+        sys.exit(f"Task {task_id}: {error}" if task_id is not None else str(error))

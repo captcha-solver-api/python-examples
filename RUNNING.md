@@ -25,7 +25,8 @@ python -m pip install -r requirements.txt
 ### Friendly Captcha SDK preview
 
 Friendly Captcha is in [SDK PR #34](https://github.com/captcha-solver-api/python-sdk/pull/34),
-not in the published 1.3.1 SDK. Install the exact reviewed preview commit to run those examples:
+not in the published 1.3.1 SDK. Install Git, then install the exact reviewed preview commit
+to run those examples:
 
 ```bash
 python -m pip install --force-reinstall -r requirements-friendly.txt
@@ -143,9 +144,10 @@ The printed balance is a number, for example 12.34.
 ## Interpret failures
 
 Missing settings, invalid JSON, file failures and SDK errors produce a nonzero exit code.
-The examples do not submit a replacement task after an error. For uncertain network failures or
-polling timeouts, retain the task ID reported by the SDK exception and inspect the existing task
-before deciding whether to submit another.
+The examples do not submit a replacement task after an error. Errors after task creation print
+`Task <id>:` before the error message. Retain that ID and inspect the existing task before deciding
+whether to submit another. If task creation fails before returning an ID, the outcome may be
+unknown; do not assume that no task was created or resubmit automatically.
 
 The SDK owns status polling and error handling. These examples add no polling loop or HTTP client.
 See the [SDK reference](https://github.com/captcha-solver-api/python-sdk) and

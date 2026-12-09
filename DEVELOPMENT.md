@@ -27,13 +27,20 @@ python -m pip install --force-reinstall -r requirements-friendly.txt
 
 ## Offline coverage
 
-Tests import and execute the real example files with the installed SDK.
-Synthetic HTTP responses exercise serialization, one createTask, polling the same task ID,
-solution parsing, balance and API errors. Requests outside the fake transport are forbidden.
+Tests import and execute the real example files with the installed SDK. Contract cases run the
+`__main__` entry points in an isolated repository path containing spaces, with a poisoned `.env`.
+Synthetic HTTP responses exercise exact typed payloads, one createTask, polling the same task ID,
+solution parsing and balance. CLI checks cover API/HTTP errors, network failures, request timeouts
+and invalid JSON before and after task creation, retaining known task IDs without resubmission.
+Requests outside the fake transport are forbidden.
 
 The contracts cover every example and SDK task type. Additional checks verify configuration
-precedence, missing fields, malformed JSON/proxy inputs, image bytes, captured step order,
-offline imports/help, documentation links and illustrative solution shapes.
+precedence, all required settings, malformed JSON/proxy inputs, missing images, image bytes,
+captured step order, offline imports/help, documentation links and illustrative solution shapes.
+Friendly script URLs and proxy credentials are checked independently. Fixture validation rejects
+empty, malformed, duplicate, colliding and incomplete cases before example execution. Negative
+schema tests reject empty tokens, malformed coordinates, incomplete GeeTest/Tencent responses,
+invalid puzzle strings and nonnumeric balances.
 Asset hashes include all reference images under `assets/captchas/`.
 
 Tests never load the owner's `.env`, create paid tasks or visit external CAPTCHA pages.

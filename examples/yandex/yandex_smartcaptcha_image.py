@@ -71,8 +71,24 @@ def main(argv=None) -> None:
     # {
     #   "coordinates": [
     #     {
-    #       "x": 73,
-    #       "y": 92
+    #       "x": 118,
+    #       "y": 142
+    #     },
+    #     {
+    #       "x": 216,
+    #       "y": 127
+    #     },
+    #     {
+    #       "x": 62,
+    #       "y": 59
+    #     },
+    #     {
+    #       "x": 252,
+    #       "y": 30
+    #     },
+    #     {
+    #       "x": 173,
+    #       "y": 42
     #     }
     #   ]
     # }
@@ -83,4 +99,5 @@ if __name__ == "__main__":
     try:
         main()
     except (CaptchaError, OSError, ValueError) as error:
-        sys.exit(str(error))
+        task_id = getattr(error, "task_id", None)
+        sys.exit(f"Task {task_id}: {error}" if task_id is not None else str(error))
