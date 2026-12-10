@@ -1,63 +1,40 @@
 """Solve a fruit-click CAPTCHA from local image data.
 
-What it does:
-    Submits one CoordinatesTask task and prints the SDK solution.
-
 How it works:
-    STEP-01 - Read the selected configuration and API key.
-    STEP-02 - Read and encode the selected local images.
-    STEP-03 - Create one CoordinatesTask task and wait for its solution.
-    STEP-04 - Print the SDK solution; applying it is target-specific.
-
-Coordinates are pixels from the image's top-left corner, in the returned order.
+    STEP-01 - Read the API key and local image settings.
+    STEP-02 - Read and encode the images.
+    STEP-03 - Create the task and call SDK solve().
+    STEP-04 - Print the SDK solution.
 """
 
-import argparse
 import os
-import sys
 from base64 import b64encode
 from pathlib import Path
 
-from captcha_solver_api import CaptchaClient, CaptchaError
+from captcha_solver_api import CaptchaClient
 from captcha_solver_api.tasks import CoordinatesTask
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def required_env(name: str) -> str:
-    """Read a required setting without accepting template credentials."""
-    value = os.getenv(name, "").strip()
-    if not value or value.startswith("YOUR_") or value == "your_api_key_here":
-        raise ValueError(f"Set {name} in the environment or the repository's .env file.")
-    return value
-
-
-def main(argv=None) -> None:
-    """Run this standalone fruit-click CAPTCHA example once."""
-    # STEP-01: Read the selected configuration and API key.
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.parse_args(argv)
+def main():
+    # STEP-01: Read the API key and local image settings.
     load_dotenv(ROOT / ".env")
-    api_key = required_env("CAPTCHA_API_KEY")
+    api_key = os.environ["CAPTCHA_API_KEY"]
 
-    # STEP-02: Read and encode the selected local images.
-    body_path = Path(os.getenv("COORDINATES_FRUIT_IMAGE") or "assets/captchas/fruit-click.png")
-    if not body_path.is_absolute():
-        body_path = ROOT / body_path
+    # STEP-02: Read and encode the images.
+    body_path = ROOT / (os.getenv("COORDINATES_FRUIT_IMAGE") or "assets/captchas/fruit-click.png")
     body = b64encode(body_path.read_bytes()).decode("ascii")
 
-    # STEP-03: Create one CoordinatesTask task and wait for its solution.
+    # STEP-03: Create the task and call SDK solve().
     task = CoordinatesTask(
-        body=body,
-        comment=os.getenv("COORDINATES_FRUIT_COMMENT") or "Click on the green apple",
-        minClicks=1,
-        maxClicks=1,
+        body=body, comment=os.getenv("COORDINATES_FRUIT_COMMENT") or "click on the green apple"
     )
-    with CaptchaClient(api_key, timeout=300) as solver:
+    with CaptchaClient(api_key) as solver:
         solution = solver.solve(task)
 
-    # STEP-04: Print the SDK solution; applying it is target-specific.
+    # STEP-04: Print the SDK solution.
     # Example SDK solution; illustrative values.
     # {
     #   "coordinates": [
@@ -71,8 +48,4 @@ def main(argv=None) -> None:
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except (CaptchaError, OSError, ValueError) as error:
-        task_id = getattr(error, "task_id", None)
-        sys.exit(f"Task {task_id}: {error}" if task_id is not None else str(error))
+    main()

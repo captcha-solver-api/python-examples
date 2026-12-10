@@ -5,6 +5,7 @@ import base64
 import importlib.util
 import io
 import json
+import logging
 import os
 import re
 import runpy
@@ -17,7 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 import captcha_solver_api.tasks as sdk_tasks
-from captcha_solver_api import ApiError
+from captcha_solver_api import CaptchaError
 from dotenv import load_dotenv as real_load_dotenv
 from requests import ConnectionError, HTTPError, Timeout
 
@@ -64,7 +65,7 @@ def solution_for(task):
     if kind == "CoordinatesTask":
         return (
             {"coordinates": [{"x": 110, "y": 150}, {"x": 430, "y": 125}]}
-            if task.get("maxClicks") == 2
+            if task.get("maxClicks") == 3
             else {"coordinates": [{"x": 140, "y": 110}]}
         )
     if kind == "PazlCaptchaTask":
@@ -112,10 +113,6 @@ class ExamplesTest(unittest.TestCase):
         """Run an imported main or the real __main__ entry point with the real SDK."""
         self.requests = []
         self.output = ""
-        if case["file"].startswith("friendly/") and not hasattr(sdk_tasks, "FriendlyCaptchaTask"):
-            self.skipTest(
-                "Friendly Captcha requires requirements-friendly.txt; tested in preview CI."
-            )
         if as_script and config_root is not None:
             raise ValueError("Script tests use their isolated repository.")
         expected_task = dict(case.get("task", {}))
@@ -184,7 +181,11 @@ class ExamplesTest(unittest.TestCase):
             return response
 
         output = io.StringIO()
+        logs = io.StringIO()
         with ExitStack() as stack:
+            stack.enter_context(
+                mock.patch.object(logging.getLogger(), "handlers", [logging.StreamHandler(logs)])
+            )
             stack.enter_context(mock.patch.dict(os.environ, case["env"], clear=True))
             if as_script:
                 script = self.sandbox / "examples" / case["file"]
@@ -210,9 +211,10 @@ class ExamplesTest(unittest.TestCase):
                 if as_script:
                     runpy.run_path(str(script), run_name="__main__")
                 else:
-                    module.main(case["args"])
+                    module.main()
             finally:
                 self.output = output.getvalue()
+                self.logs = logs.getvalue()
             if config_root is None:
                 dotenv.assert_called_once_with((self.sandbox if as_script else ROOT) / ".env")
 
@@ -223,6 +225,9 @@ class ExamplesTest(unittest.TestCase):
         )
         self.assertEqual([endpoint for endpoint, _ in self.requests], expected_endpoints)
         self.assertNotIn("PRIVATE_API_KEY", self.output)
+        self.assertNotIn("PRIVATE_API_KEY", self.logs)
+        if case.get("debug"):
+            self.assertIn("SOLVE SUMMARY", self.logs)
         self.assertTrue(self.output.strip())
         if case.get("endpoint") == "getBalance":
             value = ast.literal_eval(self.output.strip())
@@ -249,17 +254,13 @@ class ExamplesTest(unittest.TestCase):
         covered_types = {case["task"]["type"] for case in CASES if "task" in case}
         self.assertLessEqual(public_types, covered_types)
 
-    def test_imports_and_help_are_offline(self):
+    def test_imports_are_offline(self):
         for path in sorted((ROOT / "examples").rglob("*.py")):
             with (
                 self.subTest(file=path.name),
                 mock.patch("captcha_solver_api.CaptchaClient") as client,
             ):
-                module = load_example(path.relative_to(ROOT / "examples").as_posix())
-                client.assert_not_called()
-                with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as result:
-                    module.main(["--help"])
-                self.assertEqual(result.exception.code, 0)
+                load_example(path.relative_to(ROOT / "examples").as_posix())
                 client.assert_not_called()
 
     def test_every_example_has_a_contract_and_readme_link(self):
@@ -276,74 +277,28 @@ class ExamplesTest(unittest.TestCase):
                 source = (ROOT / "examples" / file).read_text(encoding="utf-8")
                 ast.parse(source, feature_version=(3, 9))
                 self.assertIn(f"](examples/{file})", readme)
-                self.assertIn("What it does:", source)
                 maps = re.findall(r"^    STEP-(\d+) - (.+)$", source, re.MULTILINE)
                 actions = re.findall(r"^    # STEP-(\d+): (.+)$", source, re.MULTILINE)
                 self.assertEqual(maps, actions)
                 self.assertGreaterEqual(len(maps), 3)
                 for name in re.findall(
-                    r'(?:required_env|os.getenv|optional_bool)\("([A-Z_0-9]+)"', source
+                    r'os.getenv\("([A-Z_0-9]+)"|os.environ\["([A-Z_0-9]+)"\]', source
                 ):
-                    self.assertIn(name + "=", env_template)
-
-    def test_missing_api_key_and_target_stop_before_transport(self):
-        original = next(case for case in CASES if case["name"] == "recaptcha_v2")
-        for field in ("CAPTCHA_API_KEY", "RECAPTCHA_V2_TARGET_URL", "RECAPTCHA_V2_SITE_KEY"):
-            with self.subTest(field=field):
-                case = {**original, "env": {k: v for k, v in original["env"].items() if k != field}}
-                with self.assertRaises(ValueError):
-                    self.run_case(case)
-                self.assertEqual(self.requests, [])
-
-    def test_proxy_requires_address_and_numeric_port(self):
-        original = next(case for case in CASES if case["name"] == "recaptcha_v2_proxy")
-        for setting in ({"PROXY_ADDRESS": ""}, {"PROXY_PORT": "invalid"}):
-            with self.subTest(setting=setting):
-                case = {**original, "env": {**original["env"], **setting}}
-                with self.assertRaises(ValueError):
-                    self.run_case(case)
-                self.assertEqual(self.requests, [])
-
-    def test_enterprise_payload_must_be_an_object(self):
-        original = next(case for case in CASES if case["name"] == "recaptcha_v2_enterprise")
-        for value in ("{", "[]", "null"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                self.run_case(
-                    {
-                        **original,
-                        "env": {**original["env"], "RECAPTCHA_V2_ENTERPRISE_PAYLOAD": value},
-                    }
+                    self.assertIn((name[0] or name[1]) + "=", env_template)
+                tree = ast.parse(source)
+                functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+                self.assertEqual([node.name for node in functions], ["main"])
+                self.assertFalse(
+                    any(isinstance(node, (ast.Try, ast.For, ast.While)) for node in ast.walk(tree))
                 )
-            self.assertEqual(self.requests, [])
-
-    def test_custom_kaleidoscope_image_requires_matching_steps(self):
-        case = next(case for case in CASES if case["name"] == "yandex_kaleidoscope")
-        with self.assertRaisesRegex(ValueError, "KALEIDOSCOPE_STEPS"):
-            self.run_case(
-                {
-                    **case,
-                    "env": {**case["env"], "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_IMAGE": "custom.jpg"},
-                }
-            )
-        self.assertEqual(self.requests, [])
-
-    def test_invalid_kaleidoscope_sequences_do_not_submit(self):
-        case = next(case for case in CASES if case["name"] == "yandex_kaleidoscope")
-        for value in ("[]", "[true]", "[-1]", "{}", "[1.5]", "not-json"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                self.run_case(
-                    {
-                        **case,
-                        "env": {**case["env"], "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS": value},
-                    }
-                )
-            self.assertEqual(self.requests, [])
-
-    def test_api_error_does_not_create_a_replacement_task(self):
-        case = next(case for case in CASES if case["name"] == "recaptcha_v2")
-        with self.assertRaises(ApiError):
-            self.run_case(case, {"errorId": 1, "errorCode": "ERROR_ZERO_BALANCE"})
-        self.assertEqual([endpoint for endpoint, _ in self.requests], ["createTask"])
+                calls = [
+                    node
+                    for node in ast.walk(tree)
+                    if isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {"solve", "get_balance"}
+                ]
+                self.assertEqual(len(calls), 1)
 
     def test_local_dotenv_has_no_priority_over_existing_environment(self):
         original = next(case for case in CASES if case["name"] == "tencent")
@@ -355,36 +310,6 @@ class ExamplesTest(unittest.TestCase):
                 encoding="utf-8",
             )
             self.run_case({**original, "env": env}, config_root=config_root)
-
-    def test_boolean_settings_are_typed_before_submission(self):
-        original = next(case for case in CASES if case["name"] == "recaptcha_v2")
-        for value in ("invalid", "1", "null"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                self.run_case(
-                    {
-                        **original,
-                        "env": {**original["env"], "RECAPTCHA_V2_IS_INVISIBLE": value},
-                    }
-                )
-            self.assertEqual(self.requests, [])
-        self.run_case(
-            {
-                **original,
-                "env": {**original["env"], "RECAPTCHA_V2_IS_INVISIBLE": ""},
-            }
-        )
-
-    def test_score_settings_are_validated_before_submission(self):
-        original = next(case for case in CASES if case["name"] == "recaptcha_v3")
-        for value in ("invalid", "0.5", "nan"):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                self.run_case(
-                    {
-                        **original,
-                        "env": {**original["env"], "RECAPTCHA_V3_MIN_SCORE": value},
-                    }
-                )
-            self.assertEqual(self.requests, [])
 
     def test_image_example_works_from_another_directory(self):
         case = next(case for case in CASES if case["name"] == "image_to_text_math")
@@ -422,83 +347,64 @@ class ExamplesTest(unittest.TestCase):
         validate_manifest(manifest.read_text(encoding="utf-8"), ROOT)
 
     def unique_cases(self):
-        """One synthetic configuration per runnable standalone script."""
-        cases = {case["file"]: case for case in reversed(CASES)}
-        return [
-            case
-            for case in cases.values()
-            if not case["file"].startswith("friendly/") or hasattr(sdk_tasks, "FriendlyCaptchaTask")
-        ]
+        """One synthetic configuration per standalone script."""
+        return list({case["file"]: case for case in reversed(CASES)}.values())
 
-    def test_cli_failures_are_nonzero_without_replacement_tasks(self):
+    def test_sdk_errors_propagate_without_replacement_tasks(self):
         for case in self.unique_cases():
             for failure in ("api", "http", "network", "timeout", "json"):
                 with self.subTest(file=case["file"], failure=failure):
-                    with self.assertRaises(SystemExit) as result:
+                    with self.assertRaises(CaptchaError):
                         self.run_case(case, as_script=True, failure=failure)
-                    self.assertIsInstance(result.exception.code, str)
-                    self.assertTrue(result.exception.code)
-                    self.assertNotIn("PRIVATE_API_KEY", result.exception.code)
-                    self.assertNotIn("test-password", result.exception.code)
                     self.assertEqual(self.output, "")
                     expected = case.get("endpoint", "createTask")
                     self.assertEqual([endpoint for endpoint, _ in self.requests], [expected])
 
-    def test_cli_polling_errors_retain_the_created_task_id(self):
+    def test_polling_errors_keep_the_sdk_task_id(self):
         for case in self.unique_cases():
             if "task" not in case:
                 continue
             for failure in ("api", "http", "network", "timeout", "json"):
                 with self.subTest(file=case["file"], failure=failure):
-                    with self.assertRaises(SystemExit) as result:
+                    with self.assertRaises(CaptchaError) as result:
                         self.run_case(case, as_script=True, failure="poll-" + failure)
-                    self.assertIn("Task 123:", result.exception.code)
-                    self.assertNotIn("PRIVATE_API_KEY", result.exception.code)
+                    self.assertEqual(result.exception.task_id, 123)
                     self.assertEqual(self.output, "")
-                    endpoints = [endpoint for endpoint, _ in self.requests]
-                    # The SDK retries only transient polling failures; no new createTask.
                     polls = 1 if failure == "api" else 4
-                    self.assertEqual(endpoints, ["createTask"] + ["getTaskResult"] * polls)
-                    for _, payload in self.requests[1:]:
-                        self.assertEqual(payload["taskId"], 123)
+                    self.assertEqual(
+                        [endpoint for endpoint, _ in self.requests],
+                        ["createTask"] + ["getTaskResult"] * polls,
+                    )
 
-    def test_all_required_settings_stop_the_cli_before_transport(self):
+    def test_missing_environment_settings_stop_before_transport(self):
         for original in self.unique_cases():
             source = (ROOT / "examples" / original["file"]).read_text(encoding="utf-8")
-            required = set(re.findall(r'required_env\("([A-Z_0-9]+)"', source))
+            required = set(re.findall(r'os.environ\["([A-Z_0-9]+)"\]', source))
             self.assertIn("CAPTCHA_API_KEY", required)
             for name in sorted(required):
-                for value in (None, "", "YOUR_REQUIRED_VALUE"):
-                    case = deepcopy(original)
-                    if value is None:
-                        case["env"].pop(name, None)
-                    else:
-                        case["env"][name] = value
-                    with self.subTest(file=case["file"], setting=name, value=value):
-                        with self.assertRaises(SystemExit) as result:
-                            self.run_case(case, as_script=True)
-                        self.assertIn(name, result.exception.code)
-                        self.assertEqual(self.requests, [])
+                case = deepcopy(original)
+                case["env"].pop(name, None)
+                with self.subTest(file=case["file"], setting=name):
+                    with self.assertRaises(KeyError):
+                        self.run_case(case, as_script=True)
+                    self.assertEqual(self.requests, [])
 
-    def test_missing_image_files_stop_the_cli_before_transport(self):
+    def test_missing_image_files_stop_before_transport(self):
         for original in self.unique_cases():
+            if not original.get("assets"):
+                continue
             source = (ROOT / "examples" / original["file"]).read_text(encoding="utf-8")
-            settings = re.findall(r'Path\(\s*os.getenv\("([A-Z_0-9]+)"', source)
+            settings = re.findall(r'os.getenv\("([A-Z_0-9]*(?:IMAGE|INSTRUCTIONS))"\)', source)
+            self.assertTrue(settings)
             for name in settings:
                 case = deepcopy(original)
                 case["env"][name] = "assets/no such image.png"
-                # Reach file validation after the paired-steps prerequisite.
-                if name == "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_IMAGE":
-                    case["env"]["YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS"] = "[1]"
                 with self.subTest(file=case["file"], setting=name):
-                    with self.assertRaises(SystemExit) as result:
+                    with self.assertRaises(FileNotFoundError):
                         self.run_case(case, as_script=True)
-                    self.assertTrue(result.exception.code)
                     self.assertEqual(self.requests, [])
 
     def test_friendly_script_urls_are_independent_in_all_four_variants(self):
-        if not hasattr(sdk_tasks, "FriendlyCaptchaTask"):
-            self.skipTest("Friendly Captcha SDK preview required.")
         for original in self.unique_cases():
             if not original["file"].startswith("friendly/"):
                 continue

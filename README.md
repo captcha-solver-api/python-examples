@@ -26,9 +26,7 @@ Copy [.env.example](.env.example) to your local `.env` only if you do not alread
 Set the API key and the selected example's settings.
 See [RUNNING.md](RUNNING.md) for activation, configuration, commands and solution fields.
 
-Friendly Captcha currently needs the pinned SDK preview in `requirements-friendly.txt`.
-The [installation command](RUNNING.md#friendly-captcha-sdk-preview) is documented separately;
-all other examples work with the released SDK.
+All examples use the published Python SDK 1.4.0 or newer.
 
 ## Usage
 
@@ -38,10 +36,11 @@ Choose one command after configuring its settings:
 python examples/recaptcha/recaptcha_v2_proxyless.py
 ```
 
-The SDK creates the task, polls its status and returns the solution. A CAPTCHA run creates one
+The SDK creates the task, polls its status and returns the solution. The examples add no
+CLI framework, task validators, HTTP requests, retries or custom exception handlers. A CAPTCHA run creates one
 paid task. The [balance example](examples/account/get_balance.py) only reads the balance.
 
-Each file runs independently from any working directory and supports `--help`.
+Each file runs independently from any working directory.
 The repository's `.env` is read by python-dotenv; existing environment values take precedence.
 An SDK solution does not prove that the target website accepted it.
 
@@ -75,18 +74,21 @@ Image tasks use local files and need no target URL, sitekey or proxy:
 | a traffic-light CAPTCHA | `CoordinatesTask` | [coordinates_traffic_lights.py](examples/coordinates/coordinates_traffic_lights.py) |
 | Yandex ordered-image clicks | `YandexSmartCaptchaImageTask` | [yandex_smartcaptcha_image.py](examples/yandex/yandex_smartcaptcha_image.py) |
 | Yandex Kaleidoscope | `YandexSmartCaptchaKaleidoscopeTask` | [yandex_smartcaptcha_kaleidoscope.py](examples/yandex/yandex_smartcaptcha_kaleidoscope.py) |
+| SDK debug logging | `ImageToTextTask` | [debug_mode.py](examples/debug/debug_mode.py) |
 
 | Account operation | Example |
 |---|---|
 | Get balance | [get_balance.py](examples/account/get_balance.py) |
 
 See [RUNNING.md](RUNNING.md) for all commands, optional settings and result formats.
+These synchronous examples follow [SDK examples](https://github.com/captcha-solver-api/python-sdk/tree/main/examples/sync);
+[async/await variants](https://github.com/captcha-solver-api/python-sdk/tree/main/examples/async) remain in the SDK repository.
 
 ## Reference images
 
 Images live in `assets/captchas/`; their bytes are unchanged by this restructuring.
 The paired Yandex images and Kaleidoscope image/steps come from the
-[Python SDK fixtures](https://github.com/captcha-solver-api/python-sdk/tree/04cff75a926c9a3a5f2ab82b6b063a132f9a588c/examples/assets).
+[Python SDK fixtures](https://github.com/captcha-solver-api/python-sdk/tree/v1.4.0/examples/assets).
 The main Yandex image uses `.jpg` because its source `.png` contains JPEG bytes.
 Hashes are recorded in [assets.sha256](tests/fixtures/assets.sha256).
 

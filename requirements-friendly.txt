@@ -1,4 +1,0 @@
-# Temporary preview for Friendly Captcha until SDK PR #34 is released.
-# The exact reviewed commit makes this installation reproducible.
--r requirements.txt
-captcha-solver-api @ git+https://github.com/captcha-solver-api/python-sdk.git@04cff75a926c9a3a5f2ab82b6b063a132f9a588c

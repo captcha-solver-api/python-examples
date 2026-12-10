@@ -22,27 +22,15 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-### Friendly Captcha SDK preview
-
-Friendly Captcha is in [SDK PR #34](https://github.com/captcha-solver-api/python-sdk/pull/34),
-not in the published 1.3.1 SDK. Install Git, then install the exact reviewed preview commit
-to run those examples:
-
-```bash
-python -m pip install --force-reinstall -r requirements-friendly.txt
-```
-
-The preview shares the release version number, so `--force-reinstall` is needed to replace an
-already installed release. Once the SDK feature is published, update the requirement to that release.
-
 ## Configuration
 
 Keep your existing local `.env`. For a fresh clone, copy [.env.example](.env.example) to `.env`
 and fill in the selected example's settings. Python loads this file; it is not a Bash script.
 Existing environment values take precedence. Keep keys, private targets and proxy credentials out of Git.
 
-Every command requires `CAPTCHA_API_KEY`. Empty required settings and template API keys fail
-before submission. API parameters are visible in each file's task constructor.
+Every command requires `CAPTCHA_API_KEY`. Required values are read with `os.environ`;
+optional values use `os.getenv`. Booleans and objects use JSON notation (`true`, `false`, `{}`).
+SDK task parameters are visible in each constructor; SDK validation and errors are left to the SDK.
 
 | Configuration group | Required settings | Additional settings |
 |---|---|---|
@@ -106,8 +94,8 @@ Image and coordinate examples use the bundled images by default:
 
 Relative image paths start at the repository root; absolute paths are supported.
 Replace matching image/instruction pairs together. Replace Kaleidoscope image and steps together;
-custom images require `YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS` from that same challenge.
-Kaleidoscope steps are a non-empty JSON array of non-negative integers.
+set `YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS` from the same challenge when replacing its image.
+The captured JSON array string is passed directly to the SDK.
 `LANGUAGE_POOL` selects en (default) or ru in the dedicated language-pool example; the SDK sends it
 outside the task object.
 
@@ -141,14 +129,18 @@ python examples/account/get_balance.py
 
 The printed balance is a number, for example 12.34.
 
-## Interpret failures
+## SDK debug logging
 
-Missing settings, invalid JSON, file failures and SDK errors produce a nonzero exit code.
-The examples do not submit a replacement task after an error. Errors after task creation print
-`Task <id>:` before the error message. Retain that ID and inspect the existing task before deciding
-whether to submit another. If task creation fails before returning an ID, the outcome may be
-unknown; do not assume that no task was created or resubmit automatically.
+```bash
+python examples/debug/debug_mode.py
+```
 
-The SDK owns status polling and error handling. These examples add no polling loop or HTTP client.
-See the [SDK reference](https://github.com/captcha-solver-api/python-sdk) and
-[API methods](https://captcha-solver.com/en/docs/methods) for details.
+This solves one paid Image to Text task with `debug=True`, prints the SDK solution and lets
+the SDK emit its diagnostic events. Debug logging is opt-in and does not change task handling.
+
+## Errors
+
+Errors propagate as ordinary Python exceptions. Task creation, polling, retries, timeouts and
+typed API errors belong to the SDK. These examples do not catch an error and create a replacement
+task. See the [SDK reference](https://github.com/captcha-solver-api/python-sdk) for error handling
+and recovering a known `task_id` in your application.

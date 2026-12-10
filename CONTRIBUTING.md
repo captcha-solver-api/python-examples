@@ -5,7 +5,8 @@ Use [README.md](README.md) for the example index, [RUNNING.md](RUNNING.md) for c
 and commands, and [DEVELOPMENT.md](DEVELOPMENT.md) for checks.
 
 - Put standalone SDK examples in `examples/<family>/`, with separate proxyless/proxy files.
-- Keep parameter names, task classes and solution fields aligned with the Python SDK.
+- Take parameters, hints and client settings from the current Python SDK examples.
+- Leave validation, errors, creation and polling to the SDK; add no custom task handling.
 - Use matching `How it works` and `STEP-*` comments. Keep the task and SDK call visible.
 - Update the README index, run instructions, environment template and offline contracts together.
 - Preserve reference image bytes and image/instruction/step pairing.

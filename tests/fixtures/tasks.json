@@ -574,9 +574,8 @@
     "task": {
       "type": "ImageToTextTask",
       "numeric": 1,
-      "math": false,
-      "minLength": 5,
-      "maxLength": 5
+      "minLength": 4,
+      "maxLength": 6
     },
     "assets": {
       "body": "captchas/captcha-digits.png"
@@ -600,7 +599,9 @@
       "math": true,
       "minLength": 1,
       "maxLength": 10,
-      "comment": "Enter the result of the equation"
+      "comment": "Enter the result of the equation",
+      "phrase": false,
+      "case": true
     },
     "assets": {
       "body": "captchas/captcha-math.png",
@@ -623,9 +624,8 @@
     "task": {
       "type": "ImageToTextTask",
       "numeric": 1,
-      "math": false,
-      "minLength": 5,
-      "maxLength": 5
+      "minLength": 4,
+      "maxLength": 6
     },
     "assets": {
       "body": "captchas/captcha-digits.png"
@@ -646,9 +646,7 @@
     },
     "task": {
       "type": "CoordinatesTask",
-      "comment": "Click on the green apple",
-      "minClicks": 1,
-      "maxClicks": 1
+      "comment": "click on the green apple"
     },
     "assets": {
       "body": "captchas/fruit-click.png"
@@ -668,9 +666,9 @@
     },
     "task": {
       "type": "CoordinatesTask",
-      "comment": "Click on all traffic lights",
+      "comment": "click on all traffic lights",
       "minClicks": 1,
-      "maxClicks": 2
+      "maxClicks": 3
     },
     "assets": {
       "body": "captchas/traffic-lights.png",
@@ -871,5 +869,28 @@
     "assets": {
       "image": "captchas/yandex-smartcaptcha-kaleidoscope.jpg"
     }
+  },
+  {
+    "name": "debug_mode",
+    "file": "debug/debug_mode.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "ImageToTextTask",
+      "numeric": 1,
+      "minLength": 4,
+      "maxLength": 6
+    },
+    "assets": {
+      "body": "captchas/captcha-digits.png"
+    },
+    "debug": true
   }
 ]
