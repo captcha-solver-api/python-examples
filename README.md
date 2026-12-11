@@ -2,9 +2,13 @@
 
 ![python-examples-banner](assets/repo-banner-python.png)
 
-Runnable examples for the official [`captcha-solver-api`](https://pypi.org/project/captcha-solver-api/) Python SDK.
+Self-contained examples using the official [Captcha Solver Python SDK](https://github.com/captcha-solver-api/python-sdk).
+Examples are grouped by CAPTCHA family. Each CAPTCHA file submits one task and prints the SDK
+solution. Matching `How it works` and `STEP-*` comments explain the flow.
 
 ## Installation
+
+Use Python 3.9+:
 
 ```bash
 git clone https://github.com/captcha-solver-api/python-examples.git
@@ -18,63 +22,87 @@ Activate the environment and install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-Set the API key:
+Copy [.env.example](.env.example) to your local `.env` only if you do not already have one.
+Set the API key and the selected example's settings.
+See [RUNNING.md](RUNNING.md) for activation, configuration, commands and solution fields.
+
+All examples use the published Python SDK 1.4.0 or newer.
+
+## Usage
+
+Choose one command after configuring its settings:
 
 ```bash
-# Linux/macOS
-export CAPTCHA_API_KEY=your_api_key
-
-# PowerShell
-$env:CAPTCHA_API_KEY = "your_api_key"
+python examples/recaptcha/recaptcha_v2_proxyless.py
 ```
 
-You can also create a `.env` file:
+The SDK creates the task, polls its status and returns the solution. The examples add no
+CLI framework, task validators, HTTP requests, retries or custom exception handlers. A CAPTCHA run creates one
+paid task. The [balance example](examples/account/get_balance.py) only reads the balance.
 
-```text
-CAPTCHA_API_KEY=your_api_key
-```
+Each file runs independently from any working directory.
+The repository's `.env` is read by python-dotenv; existing environment values take precedence.
+An SDK solution does not prove that the target website accepted it.
 
-## Run examples
+## Examples
 
-```bash
-python examples/recaptcha_v2.py
-python examples/turnstile.py
-python examples/image_to_text.py
-python examples/coordinates.py
-python examples/balance.py
-```
+`Proxyless` uses the service's solving IPs. `Proxy` uses the proxy configured in the task,
+independently of the SDK's HTTP connection. Collect target and session parameters before running.
 
-Replace placeholder URLs, site keys, application IDs, dynamic values, and proxy credentials before running token captcha examples. GeeTest v3 requires a fresh `challenge` value from the target page for every request.
+| CAPTCHA | SDK task classes | Proxyless | Proxy |
+|---|---|---|---|
+| reCAPTCHA v2 | `RecaptchaV2TaskProxyless` / `RecaptchaV2Task` | [Example](examples/recaptcha/recaptcha_v2_proxyless.py) | [Example](examples/recaptcha/recaptcha_v2_proxy.py) |
+| reCAPTCHA v2 Enterprise | `RecaptchaV2EnterpriseTaskProxyless` / `RecaptchaV2EnterpriseTask` | [Example](examples/recaptcha/recaptcha_v2_enterprise_proxyless.py) | [Example](examples/recaptcha/recaptcha_v2_enterprise_proxy.py) |
+| reCAPTCHA v3 | `RecaptchaV3TaskProxyless` | [Example](examples/recaptcha/recaptcha_v3.py) | Not applicable |
+| Turnstile widget | `TurnstileTaskProxyless` / `TurnstileTask` | [Example](examples/cloudflare/turnstile_proxyless.py) | [Example](examples/cloudflare/turnstile_proxy.py) |
+| Cloudflare Challenge | `TurnstileTaskProxyless` / `TurnstileTask` | [Example](examples/cloudflare/turnstile_challenge_proxyless.py) | [Example](examples/cloudflare/turnstile_challenge_proxy.py) |
+| Yandex SmartCaptcha | `YandexSmartCaptchaTaskProxyless` / `YandexSmartCaptchaTask` | [Example](examples/yandex/yandex_smartcaptcha_proxyless.py) | [Example](examples/yandex/yandex_smartcaptcha_proxy.py) |
+| GeeTest v3 | `GeeTestTaskProxyless` / `GeeTestTask` | [Example](examples/geetest/geetest_v3_proxyless.py) | [Example](examples/geetest/geetest_v3_proxy.py) |
+| GeeTest v4 | `GeeTestTaskProxyless` / `GeeTestTask` | [Example](examples/geetest/geetest_v4_proxyless.py) | [Example](examples/geetest/geetest_v4_proxy.py) |
+| Friendly Captcha v1 | `FriendlyCaptchaTaskProxyless` / `FriendlyCaptchaTask` | [Example](examples/friendly/friendly_captcha_v1_proxyless.py) | [Example](examples/friendly/friendly_captcha_v1_proxy.py) |
+| Friendly Captcha v2 | `FriendlyCaptchaTaskProxyless` / `FriendlyCaptchaTask` | [Example](examples/friendly/friendly_captcha_v2_proxyless.py) | [Example](examples/friendly/friendly_captcha_v2_proxy.py) |
+| Tencent | `TencentTaskProxyless` / `TencentTask` | [Example](examples/tencent/tencent_proxyless.py) | [Example](examples/tencent/tencent_proxy.py) |
 
-Image examples use sample files from `assets/` and can run with only a valid API key.
+Image tasks use local files and need no target URL, sitekey or proxy:
 
-## Included examples
+| Scenario | SDK task class | Example |
+|---|---|---|
+| a digits CAPTCHA | `ImageToTextTask` | [image_to_text_digits.py](examples/image/image_to_text_digits.py) |
+| a math CAPTCHA | `ImageToTextTask` | [image_to_text_math.py](examples/image/image_to_text_math.py) |
+| a digits CAPTCHA using a selected language pool | `ImageToTextTask` | [image_to_text_language_pool.py](examples/image/image_to_text_language_pool.py) |
+| a fruit-click CAPTCHA | `CoordinatesTask` | [coordinates_fruit.py](examples/coordinates/coordinates_fruit.py) |
+| a traffic-light CAPTCHA | `CoordinatesTask` | [coordinates_traffic_lights.py](examples/coordinates/coordinates_traffic_lights.py) |
+| Yandex ordered-image clicks | `YandexSmartCaptchaImageTask` | [yandex_smartcaptcha_image.py](examples/yandex/yandex_smartcaptcha_image.py) |
+| Yandex Kaleidoscope | `YandexSmartCaptchaKaleidoscopeTask` | [yandex_smartcaptcha_kaleidoscope.py](examples/yandex/yandex_smartcaptcha_kaleidoscope.py) |
+| SDK debug logging | `ImageToTextTask` | [debug_mode.py](examples/debug/debug_mode.py) |
 
-| File | Task |
+| Account operation | Example |
 |---|---|
-| `recaptcha_v2.py` | reCAPTCHA v2, proxyless and proxy |
-| `recaptcha_v2_enterprise.py` | reCAPTCHA v2 Enterprise, proxyless and proxy |
-| `recaptcha_v3.py` | reCAPTCHA v3 proxyless |
-| `turnstile.py` | Cloudflare Turnstile, proxyless and proxy |
-| `yandex_smartcaptcha.py` | Yandex SmartCaptcha token, proxyless and proxy |
-| `yandex_smartcaptcha_image.py` | Yandex SmartCaptcha image mode |
-| `image_to_text.py` | Image to Text |
-| `coordinates.py` | Click coordinates |
-| `geetest_v3.py` | GeeTest v3, proxyless and proxy |
-| `geetest_v4.py` | GeeTest v4, proxyless and proxy |
-| `tencent.py` | Tencent, proxyless and proxy |
-| `balance.py` | Account balance |
+| Get balance | [get_balance.py](examples/account/get_balance.py) |
 
-Each example creates a task class from `captcha_solver_api.tasks` and calls `CaptchaClient.solve()`. Polling, API errors, network errors, and timeouts are handled by the SDK.
+See [RUNNING.md](RUNNING.md) for all commands, optional settings and result formats.
+These synchronous examples follow [SDK examples](https://github.com/captcha-solver-api/python-sdk/tree/main/examples/sync);
+[async/await variants](https://github.com/captcha-solver-api/python-sdk/tree/main/examples/async) remain in the SDK repository.
 
-## Requirements
+## Reference images
 
-- Python 3.9+
-- Captcha Solver account and API key
-- Real target parameters for token captchas
-- Working proxy for proxy examples
+Images live in `assets/captchas/`; their bytes are unchanged by this restructuring.
+The paired Yandex images and Kaleidoscope image/steps come from the
+[Python SDK fixtures](https://github.com/captcha-solver-api/python-sdk/tree/v1.4.0/examples/assets).
+The main Yandex image uses `.jpg` because its source `.png` contains JPEG bytes.
+Hashes are recorded in [assets.sha256](tests/fixtures/assets.sha256).
 
-API documentation: https://captcha-solver.com/en/docs/captcha-types
+Keep image/instruction pairs and Kaleidoscope image/steps together. The captured Yandex instruction
+image is 480×80 and Kaleidoscope image is 592×356; API guidance lists 480×180 and 320×180 respectively.
+Use a fresh matched capture for a real integration. Offline fixture checks do not prove live acceptance.
+
+## Development
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for offline tests, formatting and the Python/SDK CI matrix.
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## Build Faster with AI
 

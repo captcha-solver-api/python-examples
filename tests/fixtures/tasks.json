@@ -1,0 +1,896 @@
+[
+  {
+    "name": "recaptcha_v2",
+    "file": "recaptcha/recaptcha_v2_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_IS_INVISIBLE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV2TaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "isInvisible": false
+    }
+  },
+  {
+    "name": "recaptcha_v2_proxy",
+    "file": "recaptcha/recaptcha_v2_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_IS_INVISIBLE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV2Task",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "isInvisible": false,
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "recaptcha_v2_enterprise",
+    "file": "recaptcha/recaptcha_v2_enterprise_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_ENTERPRISE_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_ENTERPRISE_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_ENTERPRISE_IS_INVISIBLE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV2EnterpriseTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "enterprisePayload": {},
+      "isInvisible": false
+    }
+  },
+  {
+    "name": "recaptcha_v2_enterprise_proxy",
+    "file": "recaptcha/recaptcha_v2_enterprise_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_ENTERPRISE_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_ENTERPRISE_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_ENTERPRISE_IS_INVISIBLE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV2EnterpriseTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "enterprisePayload": {},
+      "isInvisible": false,
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "recaptcha_v3",
+    "file": "recaptcha/recaptcha_v3.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V3_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V3_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V3_MIN_SCORE": "0.3",
+      "RECAPTCHA_V3_IS_ENTERPRISE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV3TaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "minScore": 0.3,
+      "isEnterprise": false
+    }
+  },
+  {
+    "name": "recaptcha_v3_enterprise_minscore_0.9",
+    "file": "recaptcha/recaptcha_v3.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V3_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V3_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V3_PAGE_ACTION": "login",
+      "RECAPTCHA_V3_MIN_SCORE": "0.9",
+      "RECAPTCHA_V3_IS_ENTERPRISE": "true"
+    },
+    "task": {
+      "type": "RecaptchaV3TaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "minScore": 0.9,
+      "isEnterprise": true,
+      "pageAction": "login"
+    }
+  },
+  {
+    "name": "turnstile",
+    "file": "cloudflare/turnstile_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TURNSTILE_TARGET_URL": "https://example.org/authorized",
+      "TURNSTILE_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "TurnstileTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\""
+    }
+  },
+  {
+    "name": "turnstile_proxy",
+    "file": "cloudflare/turnstile_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TURNSTILE_TARGET_URL": "https://example.org/authorized",
+      "TURNSTILE_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "TurnstileTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "turnstile_challenge",
+    "file": "cloudflare/turnstile_challenge_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TURNSTILE_CHALLENGE_TARGET_URL": "https://example.org/authorized",
+      "TURNSTILE_CHALLENGE_SITE_KEY": "site \"key\"",
+      "TURNSTILE_CHALLENGE_ACTION": "managed",
+      "TURNSTILE_CHALLENGE_DATA": "c-data",
+      "TURNSTILE_CHALLENGE_PAGEDATA": "page-data",
+      "TURNSTILE_CHALLENGE_USER_AGENT": "Browser/1.0"
+    },
+    "task": {
+      "type": "TurnstileTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "action": "managed",
+      "data": "c-data",
+      "pagedata": "page-data",
+      "userAgent": "Browser/1.0"
+    }
+  },
+  {
+    "name": "turnstile_challenge_proxy",
+    "file": "cloudflare/turnstile_challenge_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TURNSTILE_CHALLENGE_TARGET_URL": "https://example.org/authorized",
+      "TURNSTILE_CHALLENGE_SITE_KEY": "site \"key\"",
+      "TURNSTILE_CHALLENGE_ACTION": "managed",
+      "TURNSTILE_CHALLENGE_DATA": "c-data",
+      "TURNSTILE_CHALLENGE_PAGEDATA": "page-data",
+      "TURNSTILE_CHALLENGE_USER_AGENT": "Browser/1.0"
+    },
+    "task": {
+      "type": "TurnstileTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "action": "managed",
+      "data": "c-data",
+      "pagedata": "page-data",
+      "userAgent": "Browser/1.0",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "yandex_smartcaptcha",
+    "file": "yandex/yandex_smartcaptcha_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "YANDEX_SMARTCAPTCHA_TARGET_URL": "https://example.org/authorized",
+      "YANDEX_SMARTCAPTCHA_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "YandexSmartCaptchaTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\""
+    }
+  },
+  {
+    "name": "yandex_smartcaptcha_proxy",
+    "file": "yandex/yandex_smartcaptcha_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "YANDEX_SMARTCAPTCHA_TARGET_URL": "https://example.org/authorized",
+      "YANDEX_SMARTCAPTCHA_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "YandexSmartCaptchaTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "geetest_v3",
+    "file": "geetest/geetest_v3_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "GEETEST_V3_TARGET_URL": "https://example.org/authorized",
+      "GEETEST_V3_SITE_KEY": "site \"key\"",
+      "GEETEST_V3_GT": "public-gt",
+      "GEETEST_V3_CHALLENGE": "fresh-challenge"
+    },
+    "task": {
+      "type": "GeeTestTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "version": 3,
+      "gt": "public-gt",
+      "challenge": "fresh-challenge"
+    }
+  },
+  {
+    "name": "geetest_v3_proxy",
+    "file": "geetest/geetest_v3_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "GEETEST_V3_TARGET_URL": "https://example.org/authorized",
+      "GEETEST_V3_SITE_KEY": "site \"key\"",
+      "GEETEST_V3_GT": "public-gt",
+      "GEETEST_V3_CHALLENGE": "fresh-challenge"
+    },
+    "task": {
+      "type": "GeeTestTask",
+      "websiteURL": "https://example.org/authorized",
+      "version": 3,
+      "gt": "public-gt",
+      "challenge": "fresh-challenge",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "geetest_v4",
+    "file": "geetest/geetest_v4_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "GEETEST_V4_TARGET_URL": "https://example.org/authorized",
+      "GEETEST_V4_SITE_KEY": "site \"key\"",
+      "GEETEST_V4_CAPTCHA_ID": "public-captcha-id"
+    },
+    "task": {
+      "type": "GeeTestTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "version": 4,
+      "initParameters": {
+        "captcha_id": "public-captcha-id"
+      }
+    }
+  },
+  {
+    "name": "geetest_v4_proxy",
+    "file": "geetest/geetest_v4_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "GEETEST_V4_TARGET_URL": "https://example.org/authorized",
+      "GEETEST_V4_SITE_KEY": "site \"key\"",
+      "GEETEST_V4_CAPTCHA_ID": "public-captcha-id"
+    },
+    "task": {
+      "type": "GeeTestTask",
+      "websiteURL": "https://example.org/authorized",
+      "version": 4,
+      "initParameters": {
+        "captcha_id": "public-captcha-id"
+      },
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "tencent",
+    "file": "tencent/tencent_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TENCENT_TARGET_URL": "https://example.org/authorized",
+      "TENCENT_SITE_KEY": "site \"key\"",
+      "TENCENT_APP_ID": "123456789",
+      "TENCENT_SCRIPT_URL": "https://example.org/TCaptcha.js"
+    },
+    "task": {
+      "type": "TencentTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "appId": "123456789",
+      "captchaScript": "https://example.org/TCaptcha.js"
+    }
+  },
+  {
+    "name": "tencent_proxy",
+    "file": "tencent/tencent_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "TENCENT_TARGET_URL": "https://example.org/authorized",
+      "TENCENT_SITE_KEY": "site \"key\"",
+      "TENCENT_APP_ID": "123456789",
+      "TENCENT_SCRIPT_URL": "https://example.org/TCaptcha.js"
+    },
+    "task": {
+      "type": "TencentTask",
+      "websiteURL": "https://example.org/authorized",
+      "appId": "123456789",
+      "captchaScript": "https://example.org/TCaptcha.js",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "friendly_captcha",
+    "file": "friendly/friendly_captcha_v2_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V2_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "FriendlyCaptchaTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v2"
+    }
+  },
+  {
+    "name": "friendly_captcha_proxy",
+    "file": "friendly/friendly_captcha_v2_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V2_SITE_KEY": "site \"key\""
+    },
+    "task": {
+      "type": "FriendlyCaptchaTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v2",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "friendly_captcha_version_v1",
+    "file": "friendly/friendly_captcha_v1_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V1_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V1_SITE_KEY": "site \"key\"",
+      "FRIENDLY_CAPTCHA_V1_MODULE_SCRIPT": "https://example.org/module.js?x=\"quoted\"",
+      "FRIENDLY_CAPTCHA_V1_NOMODULE_SCRIPT": "https://example.org/widget.js"
+    },
+    "task": {
+      "type": "FriendlyCaptchaTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v1",
+      "moduleScript": "https://example.org/module.js?x=\"quoted\"",
+      "nomoduleScript": "https://example.org/widget.js"
+    }
+  },
+  {
+    "name": "friendly_captcha_version_v1_proxy",
+    "file": "friendly/friendly_captcha_v1_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V1_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V1_SITE_KEY": "site \"key\"",
+      "FRIENDLY_CAPTCHA_V1_MODULE_SCRIPT": "https://example.org/module.js?x=\"quoted\"",
+      "FRIENDLY_CAPTCHA_V1_NOMODULE_SCRIPT": "https://example.org/widget.js"
+    },
+    "task": {
+      "type": "FriendlyCaptchaTask",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v1",
+      "moduleScript": "https://example.org/module.js?x=\"quoted\"",
+      "nomoduleScript": "https://example.org/widget.js",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080,
+      "proxyLogin": "user \"quoted\"",
+      "proxyPassword": "test-password"
+    }
+  },
+  {
+    "name": "image_to_text_digits",
+    "file": "image/image_to_text_digits.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "ImageToTextTask",
+      "numeric": 1,
+      "minLength": 4,
+      "maxLength": 6
+    },
+    "assets": {
+      "body": "captchas/captcha-digits.png"
+    }
+  },
+  {
+    "name": "image_to_text_math",
+    "file": "image/image_to_text_math.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "ImageToTextTask",
+      "numeric": 0,
+      "math": true,
+      "minLength": 1,
+      "maxLength": 10,
+      "comment": "Enter the result of the equation",
+      "phrase": false,
+      "case": true
+    },
+    "assets": {
+      "body": "captchas/captcha-math.png",
+      "imgInstructions": "captchas/captcha-math-instructions.png"
+    }
+  },
+  {
+    "name": "image_to_text_language_pool",
+    "file": "image/image_to_text_language_pool.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "LANGUAGE_POOL": "en"
+    },
+    "task": {
+      "type": "ImageToTextTask",
+      "numeric": 1,
+      "minLength": 4,
+      "maxLength": 6
+    },
+    "assets": {
+      "body": "captchas/captcha-digits.png"
+    },
+    "languagePool": "en"
+  },
+  {
+    "name": "coordinates_fruit",
+    "file": "coordinates/coordinates_fruit.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "CoordinatesTask",
+      "comment": "click on the green apple"
+    },
+    "assets": {
+      "body": "captchas/fruit-click.png"
+    }
+  },
+  {
+    "name": "coordinates_traffic_lights",
+    "file": "coordinates/coordinates_traffic_lights.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "CoordinatesTask",
+      "comment": "click on all traffic lights",
+      "minClicks": 1,
+      "maxClicks": 3
+    },
+    "assets": {
+      "body": "captchas/traffic-lights.png",
+      "imgInstructions": "captchas/traffic-lights-instructions.png"
+    }
+  },
+  {
+    "name": "yandex_image",
+    "file": "yandex/yandex_smartcaptcha_image.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "SmartCaptchaTask"
+    },
+    "assets": {
+      "image": "captchas/yandex-smartcaptcha-image.jpg",
+      "imgInstructions": "captchas/yandex-smartcaptcha-instructions.png"
+    }
+  },
+  {
+    "name": "yandex_kaleidoscope",
+    "file": "yandex/yandex_smartcaptcha_kaleidoscope.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "PazlCaptchaTask",
+      "task": "[7,15,14,0,11,6,6,0,11,15,6,10,1,14,3,12,9,0,15,1,5,1,8,11,12,11,0,12,1,10,1,4,14,6,10,6,10,8,3,0,5,9,7,8,0,3,8,0,9,12,12,11,3,0,8,10]"
+    },
+    "assets": {
+      "image": "captchas/yandex-smartcaptcha-kaleidoscope.jpg"
+    }
+  },
+  {
+    "name": "balance",
+    "file": "account/get_balance.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "endpoint": "getBalance"
+  },
+  {
+    "name": "recaptcha_v2_invisible",
+    "file": "recaptcha/recaptcha_v2_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_IS_INVISIBLE": "true"
+    },
+    "task": {
+      "type": "RecaptchaV2TaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "isInvisible": true
+    }
+  },
+  {
+    "name": "recaptcha_v2_enterprise_payload",
+    "file": "recaptcha/recaptcha_v2_enterprise_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "RECAPTCHA_V2_ENTERPRISE_TARGET_URL": "https://example.org/authorized",
+      "RECAPTCHA_V2_ENTERPRISE_SITE_KEY": "site \"key\"",
+      "RECAPTCHA_V2_ENTERPRISE_PAYLOAD": "{\"s\":\"captured \\\"value\\\"\"}",
+      "RECAPTCHA_V2_ENTERPRISE_IS_INVISIBLE": "false"
+    },
+    "task": {
+      "type": "RecaptchaV2EnterpriseTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "enterprisePayload": {
+        "s": "captured \"value\""
+      },
+      "isInvisible": false
+    }
+  },
+  {
+    "name": "friendly_captcha_moduleScript",
+    "file": "friendly/friendly_captcha_v2_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V2_SITE_KEY": "site \"key\"",
+      "FRIENDLY_CAPTCHA_V2_MODULE_SCRIPT": "https://example.org/widget.js?x=\"quoted\"&v=2"
+    },
+    "task": {
+      "type": "FriendlyCaptchaTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v2",
+      "moduleScript": "https://example.org/widget.js?x=\"quoted\"&v=2"
+    }
+  },
+  {
+    "name": "friendly_captcha_nomoduleScript",
+    "file": "friendly/friendly_captcha_v2_proxyless.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "FRIENDLY_CAPTCHA_V2_TARGET_URL": "https://example.org/authorized",
+      "FRIENDLY_CAPTCHA_V2_SITE_KEY": "site \"key\"",
+      "FRIENDLY_CAPTCHA_V2_NOMODULE_SCRIPT": "https://example.org/widget.js?x=\"quoted\"&v=2"
+    },
+    "task": {
+      "type": "FriendlyCaptchaTaskProxyless",
+      "websiteURL": "https://example.org/authorized",
+      "websiteKey": "site \"key\"",
+      "version": "v2",
+      "nomoduleScript": "https://example.org/widget.js?x=\"quoted\"&v=2"
+    }
+  },
+  {
+    "name": "tencent_proxy_without_auth",
+    "file": "tencent/tencent_proxy.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "",
+      "PROXY_PASSWORD": "",
+      "TENCENT_TARGET_URL": "https://example.org/authorized",
+      "TENCENT_SITE_KEY": "site \"key\"",
+      "TENCENT_APP_ID": "123456789",
+      "TENCENT_SCRIPT_URL": "https://example.org/TCaptcha.js"
+    },
+    "task": {
+      "type": "TencentTask",
+      "websiteURL": "https://example.org/authorized",
+      "appId": "123456789",
+      "captchaScript": "https://example.org/TCaptcha.js",
+      "proxyType": "http",
+      "proxyAddress": "proxy.example.org",
+      "proxyPort": 8080
+    }
+  },
+  {
+    "name": "kaleidoscope_sequence_order",
+    "file": "yandex/yandex_smartcaptcha_kaleidoscope.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password",
+      "YANDEX_SMARTCAPTCHA_KALEIDOSCOPE_STEPS": "[3,1,2]"
+    },
+    "task": {
+      "type": "PazlCaptchaTask",
+      "task": "[3,1,2]"
+    },
+    "assets": {
+      "image": "captchas/yandex-smartcaptcha-kaleidoscope.jpg"
+    }
+  },
+  {
+    "name": "debug_mode",
+    "file": "debug/debug_mode.py",
+    "args": [],
+    "env": {
+      "CAPTCHA_API_KEY": "PRIVATE_API_KEY",
+      "PROXY_TYPE": "http",
+      "PROXY_ADDRESS": "proxy.example.org",
+      "PROXY_PORT": "8080",
+      "PROXY_LOGIN": "user \"quoted\"",
+      "PROXY_PASSWORD": "test-password"
+    },
+    "task": {
+      "type": "ImageToTextTask",
+      "numeric": 1,
+      "minLength": 4,
+      "maxLength": 6
+    },
+    "assets": {
+      "body": "captchas/captcha-digits.png"
+    },
+    "debug": true
+  }
+]
